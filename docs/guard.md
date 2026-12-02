@@ -16,6 +16,11 @@ last 15 minutes:
 | **Settings**, the **app store**, the **old launcher** or another hidden app opens | Goes straight back to the home screen |
 | The **screen goes off** (red key or timeout) | Puts the home screen back underneath, so the phone wakes up on it. Not during a call, and not while it's ringing |
 
+It also **switches touch off** while the home screen (or the call screen) is showing, swipes
+included, whoever the home app is. It does this by asking Android for *explore by touch*, the mode
+screen readers use, and then ignoring every touch it's handed. Nothing is spoken: there's no screen
+reader. Touch comes straight back when another app opens.
+
 ## What it never touches
 
 Calls (phone and WhatsApp), Messages, WhatsApp, Contacts, Recent calls, the keyboard, permission

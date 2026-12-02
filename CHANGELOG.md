@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3 — unreleased
+
+- **Dragging on the home screen no longer opens anything.** Before, a drag up from the bottom opened
+  Android's recent-apps screen and a drag down opened the notifications, until the guard threw them
+  back. Touch is now switched off completely on the home screen.
+- **The guard stands aside when another launcher is the home app.** With the Doov launcher chosen as
+  home, the screen used to flick between the two launchers.
+
 ## 0.2 — 2026-11-11
 
 - **Speed-dial editor** in the admin menu: add people from Contacts, move them up and down, remove

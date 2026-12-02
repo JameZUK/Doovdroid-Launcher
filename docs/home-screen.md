@@ -65,7 +65,9 @@ with the number filled in. Press **green** again there.
 
 ## Things that are deliberately missing
 
-- **Touch.** Taps on this screen do nothing, so a stray finger can't call anyone.
+- **Touch.** Taps and swipes on this screen do nothing, so a stray finger can't call anyone. That
+  includes Android's own swipes: down from the top (notifications) and up from the bottom (the
+  recent-apps screen). Touch works as normal in Messages, WhatsApp and the other apps.
 - **Settings, the app store, the notification pull-down.** See [The guard](guard.md). The family gets
   to them through the [Admin menu](admin-menu.md).
 

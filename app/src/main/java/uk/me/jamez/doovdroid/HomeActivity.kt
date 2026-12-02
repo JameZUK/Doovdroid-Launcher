@@ -128,7 +128,13 @@ class HomeActivity : Activity() {
         super.onResume()
         quietUntil = SystemClock.uptimeMillis() + QUIET_MS
         Ui.hideSystemBars(window)
+        GuardService.blockTouch(this, true)
         refreshCounts()
+    }
+
+    override fun onPause() {
+        GuardService.blockTouch(this, false)
+        super.onPause()
     }
 
     override fun onStop() {
@@ -163,7 +169,7 @@ class HomeActivity : Activity() {
         super.onDestroy()
     }
 
-    /** Touch is switched off on the home screen. */
+    /** Touch is switched off on the home screen (swipes too, through the guard: see GuardService.blockTouch). */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = true
 
     // ---------------------------------------------------------------- data

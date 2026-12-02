@@ -1,6 +1,7 @@
 package uk.me.jamez.doovdroid
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.KeyguardManager
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
@@ -21,6 +22,9 @@ import android.view.accessibility.AccessibilityEvent
  *  - when the screen goes off (the red key is the power key on this phone), the home screen is
  *    brought back, so waking the phone always starts from home. Not during a call or while ringing.
  * Calls, Messages, WhatsApp, Contacts, the keyboard and the system's own dialogs are left alone.
+ *
+ * It also switches touch off completely while the home or call screen is showing (see [blockTouch]),
+ * whether or not it's on duty.
  * If the family makes another launcher the home app, the guard stands aside completely: sending the
  * phone "home" would then open that launcher, which the guard would block, and so on round in a loop.
  */
@@ -58,9 +62,12 @@ class GuardService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
+        instance = this
+        applyTouch()
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         handler.removeCallbacksAndMessages(null)
         runCatching { unregisterReceiver(screenOff) }
         super.onDestroy()
@@ -112,6 +119,22 @@ class GuardService : AccessibilityService() {
         }.onFailure { Log.w(TAG, "Can't start home", it) }
     }
 
+    /**
+     * Our screens ignore taps themselves, but Android's own swipes still work over them: down from
+     * the top for the status bar and pull-down, up from the bottom for the Recents screen. Asking for
+     * "explore by touch" (the mode screen readers use) makes Android hand every touch to this service
+     * instead, and it ignores them. Nothing is spoken: that's the screen reader's job, and there isn't one.
+     */
+    private fun applyTouch() {
+        val info = serviceInfo ?: return
+        val off = touchBlockers.isNotEmpty()
+        val flags = if (off) info.flags or TOUCH_OFF_FLAGS else info.flags and TOUCH_OFF_FLAGS.inv()
+        if (flags == info.flags) return
+        info.flags = flags
+        serviceInfo = info
+        Log.i(TAG, if (off) "touch off" else "touch on")
+    }
+
     override fun onInterrupt() {}
 
     companion object {
@@ -120,6 +143,22 @@ class GuardService : AccessibilityService() {
         private val SHADE_WORDS = listOf("notification shade", "quick settings")
         private val SHADE_RETRY_MS = listOf(300L, 700L, 1200L, 2000L)
         private const val SHADE_BACK_MS = 2600L
+        private const val TOUCH_OFF_FLAGS =
+            AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE or AccessibilityServiceInfo.FLAG_REQUEST_MULTI_FINGER_GESTURES
+
+        private var instance: GuardService? = null
+        private val touchBlockers = mutableSetOf<String>()
+
+        /**
+         * Touch off (every touch, swipes included) while any screen that asked for it is showing.
+         * Call from the main thread: true in onResume, false in onPause. Takes effect once the guard
+         * is running; without it, only the screen's own taps are ignored.
+         */
+        fun blockTouch(screen: Any, on: Boolean) {
+            val key = screen.javaClass.name
+            if (on) touchBlockers += key else touchBlockers -= key
+            instance?.applyTouch()
+        }
 
         /** Apps the phone's user has no reason to be in. Disabled ones are listed too, in case they come back. */
         val BLOCKED = setOf(
