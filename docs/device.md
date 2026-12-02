@@ -52,7 +52,7 @@ The keypad driver also advertises `KEY_END`, `KEY_H` and `KEY_B`, but no physica
   Gboard (`com.example.google`), "FOTA Update" (`com.bsktek.update`, system updates: leave it alone),
   "VoiceBroadcast" (`com.custom.voice`), and "ZkwlESC" (`com.zkwl.zkwlesc`, purpose unknown).
 - **Already-enabled services to keep:** an accessibility service in Settings, `ButtonLightService`
-  (probably the keypad backlight). Setup adds the guard *beside* it.
+  (the keypad backlight, see below). Setup adds the guard *beside* it.
 - **Lock screen:** swipe, no PIN; the left soft key unlocks it.
 - Font size is set larger than normal (1.3×), and the screen times out after 30 seconds.
 - **Lift to wake** (on by default) is a Settings service, `com.android.settings/.display.MyService`,
