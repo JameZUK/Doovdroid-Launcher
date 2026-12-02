@@ -55,3 +55,12 @@ The keypad driver also advertises `KEY_END`, `KEY_H` and `KEY_B`, but no physica
   (probably the keypad backlight). Setup adds the guard *beside* it.
 - **Lock screen:** swipe, no PIN; the left soft key unlocks it.
 - Font size is set larger than normal (1.3×), and the screen times out after 30 seconds.
+- **Lift to wake** (on by default) is a Settings service, `com.android.settings/.display.MyService`,
+  using the accelerometer. During calls it also acts as a pretend proximity sensor (the phone has no
+  real one): phone upright, screen off; tilted back, screen on. Near the threshold it flicks the
+  screen on and off dozens of times a second, and with the screen off, red only wakes the phone.
+  Setup turns it off.
+- **Keypad backlight** is driven by another Settings service, `ButtonLightService` (the accessibility
+  service already on), from the secure settings `button_light_enabled` (off as found),
+  `button_light_timeout` and a time slot, 18:00 to 06:00 by default.
+- **Ringtones:** only six built in, the default being a pop-song clip.

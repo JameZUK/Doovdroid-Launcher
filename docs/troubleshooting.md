@@ -49,6 +49,16 @@ Check the [call screen](calls.md) was showing. If calls show Android's own call 
 Doovdroid isn't the phone app: run `scripts/setup-phone.sh` again. It also sets the "power key ends
 call" setting.
 
+## The screen flickers or goes black during calls
+
+**Lift to wake** is on (Settings › Display). Run `scripts/setup-phone.sh` again, which turns it off.
+See [Calls](calls.md#why-it-helps).
+
+## The keys don't light up
+
+The keypad backlight only comes on between 18:00 and 06:00, when a key is pressed. If it doesn't
+then either, run `scripts/setup-phone.sh` again: it turns on Settings' *button light*.
+
 ## Something's wrong with calls
 
 Go back to Android's own phone app straight away, and leave everything else as it is:

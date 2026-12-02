@@ -23,6 +23,13 @@ for p in $DISABLE; do pm enable --user 0 $p; done
 step "red key in calls: back to the default (screen off)"
 settings delete secure incall_power_button_behavior
 
+step "lift to wake back on"
+settings put secure wake_gesture_enabled 1
+am startservice -n com.android.settings/.display.MyService >/dev/null 2>&1 || true
+
+step "keypad backlight setting back off"
+settings put secure button_light_enabled 0
+
 step "keyboard back to Gboard"
 ime set $GBOARD
 

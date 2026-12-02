@@ -32,6 +32,13 @@ ime set $T9
 step "red key (= power key) hangs up calls"
 settings put secure incall_power_button_behavior 2
 
+step "lift to wake off: in calls it also blanks the screen when the phone is held up, and then red can't hang up"
+settings put secure wake_gesture_enabled 0
+am stopservice -n com.android.settings/.display.MyService >/dev/null 2>&1 || true
+
+step "keypad backlight on (Settings' button light; it lights in the evening slot, 18:00-06:00)"
+settings put secure button_light_enabled 1
+
 step "switch off apps nobody uses"
 for p in $DISABLE; do pm disable-user --user 0 $p; done
 

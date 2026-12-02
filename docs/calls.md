@@ -40,8 +40,10 @@ While a call is ringing, Android's own handling of red only silences the rington
 screen off). Doovdroid turns that into rejecting the call, like a Nokia. The volume keys also
 silence the ringtone, but they don't reject the call.
 
-The screen may blink off and on once as a call starts. That's one of the phone's own system apps,
-not Doovdroid, and it does no harm.
+**Lift to wake must be off** (setup does this). On this phone it isn't just lift-to-wake: during
+calls the same Settings service uses the motion sensor as a pretend proximity sensor, blanking the
+screen whenever the phone is held upright. That's what used to make red fail, and at some angles it
+flickers the screen on and off many times a second.
 
 ## Calling out
 

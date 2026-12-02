@@ -50,6 +50,8 @@ It's safe to run again. It prints each step as it goes.
 | Turns on the **guard** (an accessibility service), alongside any already on | See [The guard](guard.md) |
 | Makes the **T9 keypad keyboard** the default | Texts are typed on the keys |
 | Makes the **red (power) key hang up** calls | It would otherwise just turn the screen off |
+| Turns off **Lift to wake** | During calls it also blanks the screen whenever the phone is held upright, and then red can't hang up. Its screen flicker was also bad |
+| Turns on the **keypad backlight** (Settings' *button light*) | It was off. It lights the keys on a key press, from 18:00 to 06:00 (the phone's own default hours) |
 | Makes the launcher the **phone app** (default dialler) | For the simple [call screen](calls.md). Android's dialler stays installed, for Recent calls |
 | Switches off **Facebook, YouTube, Chrome and Gmail** | Not wanted, and they post notifications |
 | Makes the launcher the **home screen** | |
@@ -69,7 +71,8 @@ scripts/adb.sh uninstall uk.me.jamez.doovdroid   # and remove the launcher
 ```
 
 `--restore` puts the maker's launcher back as the home screen and Android's dialler back as the
-phone app, switches the four apps back on, puts
+phone app, turns Lift to wake back on and the keypad backlight setting off, switches the four apps
+back on, puts
 Gboard back as the keyboard, returns the red key to its normal behaviour, and turns off the guard and
 notification access. Other accessibility services are left on. The scripts it runs on the phone are
 [`scripts/phone/setup.sh`](../scripts/phone/setup.sh) and
