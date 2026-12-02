@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4 — unreleased
+
+- **British ring.** Setup sets a classic "ring-ring" telephone bell as the ringtone, made by
+  `scripts/make-ringtone.py`. Restore puts the maker's ringtone back.
+
 ## 0.3 — 2026-12-02
 
 - **A simple call screen.** Doovdroid is now also the phone app. Calls show who it is and how long

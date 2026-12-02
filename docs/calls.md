@@ -14,6 +14,13 @@ in the same style as the home screen. It's there so that hanging up always works
 - **The keys that work**, at the bottom, and above the right soft key what it does (*Reject* or
   *Hang up*).
 
+## Ringtone
+
+Setup sets a classic British "ring-ring" telephone bell. It's synthesised by
+[`scripts/make-ringtone.py`](../scripts/make-ringtone.py), modelled on an old GPO bell phone: two
+gongs, a 25 Hz clapper and the UK ring cadence (0.4 s on, 0.2 s off, 0.4 s on, 2 s off). It shows
+in Settings › Sound as *British ring* if anyone wants to pick something else.
+
 ## Keys
 
 | When | Key | Does |

@@ -32,6 +32,7 @@ built in code and sized in percentages of the screen width, so the single screen
 | `scripts/conf.sh pull\|push` | Edit the [settings file](settings-file.md) |
 | `scripts/adb.sh …` | adb against the phone, wherever it's plugged in |
 | `scripts/lib.sh` | Shared: finds the phone from `scripts/local.env` |
+| `scripts/make-ringtone.py` | Rebuilds `ringtone/british-ring.ogg` (needs numpy and ffmpeg) |
 
 ## Build
 
