@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3 — unreleased
+## 0.3 — 2026-12-02
 
 - **A simple call screen.** Doovdroid is now also the phone app. Calls show who it is and how long
   it's been, in large type. Green answers and red rejects while ringing; in a call only red works,
