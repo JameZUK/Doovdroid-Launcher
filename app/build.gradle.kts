@@ -11,8 +11,8 @@ android {
         // The phone is Android 14 (SDK 34). Targeting 34 keeps its behaviour exactly what we test.
         minSdk = 34
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3"
+        versionCode = 4
+        versionName = "0.4"
     }
 
     buildTypes {

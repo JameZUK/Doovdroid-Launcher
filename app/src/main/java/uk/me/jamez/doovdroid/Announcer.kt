@@ -1,0 +1,158 @@
+package uk.me.jamez.doovdroid
+
+import android.app.NotificationManager
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
+import android.telecom.Call
+import android.util.Log
+import java.util.Locale
+
+/**
+ * Says who's calling ("Alice calling") in the pause after each ring-ring of the British ring, the
+ * first [TIMES] times. Optional: `announce=on` in the settings file, or the admin menu.
+ *
+ * Android still plays the ringtone; this only adds the voice, so if speech fails the phone simply
+ * rings as normal. The pauses are found by timing: Android starts the ringtone as the call arrives,
+ * and the British ring is 1 s of ringing then 2 s of quiet, over and over. With another ringtone the
+ * words may land on top of the ringing.
+ *
+ * Uses Google's speech engine (the phone's default one is Chinese), in British English if its voice
+ * is installed, at the ring volume: silent when the phone is on silent, vibrate or Do Not Disturb.
+ */
+class Announcer(private val ctx: Context) {
+
+    private val main = Handler(Looper.getMainLooper())
+    private var tts: TextToSpeech? = null
+    private var ready = false
+    private var call: Call? = null
+    private var words: () -> String = { "" }
+    private var spoken = 0
+    private var startedAt = 0L
+
+    /** Start announcing a call that has just started ringing. [words] is asked each time, so a name
+     * that arrives a moment late is still used. */
+    fun start(call: Call, words: () -> String) {
+        stop()
+        if (!allowed()) {
+            Log.i(TAG, "not announcing: the phone is on silent, vibrate or Do Not Disturb")
+            return
+        }
+        this.call = call
+        this.words = words
+        spoken = 0
+        startedAt = SystemClock.uptimeMillis()
+        open()
+        schedule(0)
+    }
+
+    /** Stop for this call (answered, rejected, silenced, gone). */
+    fun stop() {
+        main.removeCallbacksAndMessages(TOKEN)
+        if (call != null) tts?.stop()
+        call = null
+    }
+
+    /** Speak [text] once, now (for trying it out in the admin menu). */
+    fun sample(text: String) {
+        open()
+        if (ready) speak(text) else pendingSample = text
+    }
+
+    private var pendingSample: String? = null
+
+    fun shutdown() {
+        stop()
+        tts?.shutdown()
+        tts = null
+        ready = false
+    }
+
+    /** The voice in use, for the admin menu: e.g. "English (United Kingdom)". */
+    fun voiceName(): String? = tts?.voice?.locale?.displayName
+
+    private fun schedule(gap: Int) {
+        if (gap >= MAX_GAPS || spoken >= TIMES) return
+        main.postAtTime({ gap(gap) }, TOKEN, startedAt + FIRST_MS + gap * CYCLE_MS)
+    }
+
+    private fun gap(gap: Int) {
+        val c = call ?: return
+        if (c.details.state != Call.STATE_RINGING) {
+            stop()
+            return
+        }
+        // Not ready yet (the speech engine takes a moment to start): try again in the next pause.
+        if (ready && allowed()) {
+            speak(words())
+            spoken++
+        }
+        schedule(gap + 1)
+    }
+
+    private fun speak(text: String) {
+        Log.i(TAG, "saying it (${text.length} characters)")
+        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "doovdroid")
+    }
+
+    private fun open() {
+        if (tts != null) return
+        tts = TextToSpeech(ctx, { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                configure()
+                ready = true
+                pendingSample?.let { pendingSample = null; speak(it) }
+            } else {
+                Log.w(TAG, "speech engine didn't start ($status)")
+            }
+        }, GOOGLE_TTS)
+    }
+
+    private fun configure() {
+        val t = tts ?: return
+        t.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build(),
+        )
+        t.setSpeechRate(0.9f)
+        // A British voice that works offline if there is one, else British English, else American.
+        val local = runCatching { t.voices }.getOrNull().orEmpty()
+            .filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features }
+        // Google's offline British voices are en-gb-x-gba-local, -gbb-, -gbc-, ...: take the first.
+        val british = local.filter { it.locale.language == "en" && it.locale.country == "GB" }.sortedBy { it.name }
+        val uk: Voice? = british.firstOrNull { it.name.endsWith("-local") } ?: british.firstOrNull()
+        if (uk != null) {
+            t.voice = uk
+        } else if (t.setLanguage(Locale.UK) < TextToSpeech.LANG_AVAILABLE) {
+            t.setLanguage(Locale.US)
+        }
+        Log.i(TAG, "speech ready: ${t.defaultEngine} / ${t.voice?.name} (${british.size} British voices installed)")
+    }
+
+    /** Only when the phone is actually going to ring out loud. */
+    private fun allowed(): Boolean {
+        val audio = ctx.getSystemService(AudioManager::class.java)
+        val dnd = ctx.getSystemService(NotificationManager::class.java)
+        return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+            audio.getStreamVolume(AudioManager.STREAM_RING) > 0 &&
+            dnd.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
+    }
+
+    companion object {
+        private const val TAG = "DoovdroidSpeech"
+        private const val GOOGLE_TTS = "com.google.android.tts"
+        private val TOKEN = Any()
+
+        const val TIMES = 3
+        private const val MAX_GAPS = 6 // if the engine is slow to start, keep trying a little longer
+        private const val FIRST_MS = 1300L // ring-ring lasts 1 s (and rings on a moment); speak just after
+        private const val CYCLE_MS = 3000L // the British ring repeats every 3 s
+    }
+}

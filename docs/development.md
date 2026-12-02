@@ -12,6 +12,8 @@ built in code and sized in percentages of the screen width, so the single screen
 |------|------|
 | [`HomeActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/HomeActivity.kt) | The home screen: list, dialling, soft-key bar, keys |
 | [`CallActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallActivity.kt) | The [call screen](calls.md) and its keys |
+| [`Announcer.kt`](../app/src/main/java/uk/me/jamez/doovdroid/Announcer.kt) | Saying who's calling, in the pauses of the ring |
+| [`Caller.kt`](../app/src/main/java/uk/me/jamez/doovdroid/Caller.kt) | Who a call is with: name, number, withheld |
 | [`CallService.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallService.kt) | The phone-app service Android binds for each call; the list of calls |
 | [`AdminActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/AdminActivity.kt) | The admin menu |
 | [`SpeedDialActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/SpeedDialActivity.kt) | The speed-dial editor |

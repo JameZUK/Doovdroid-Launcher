@@ -6,10 +6,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.telecom.Call
-import android.telecom.TelecomManager
 import android.telecom.VideoProfile
-import android.telephony.PhoneNumberUtils
-import android.telephony.TelephonyManager
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -23,7 +20,6 @@ import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import java.util.Locale
 
 /**
  * The call screen: who it is, and the few keys that do anything.
@@ -133,9 +129,9 @@ class CallActivity : Activity() {
         shownACall = true
         val d = call.details
         val state = d.state
-        val (label, named) = who(d)
-        name.text = label
-        number.text = if (named) format(d.handle?.schemeSpecificPart.orEmpty()) else ""
+        val caller = Caller.of(d, speedDial, country)
+        name.text = caller.label
+        number.text = if (caller.named) caller.number else ""
         val others = Calls.all.count { it != call && it.details.state != Call.STATE_DISCONNECTED }
 
         heading.text = when (state) {
@@ -180,36 +176,7 @@ class CallActivity : Activity() {
         main.postDelayed(finishNow, ENDED_MS)
     }
 
-    /** Who's calling, and whether that's a name (so the number goes underneath). */
-    private fun who(d: Call.Details): Pair<String, Boolean> {
-        val raw = d.handle?.schemeSpecificPart.orEmpty()
-        d.contactDisplayName?.takeIf { it.isNotBlank() }?.let { return it to true }
-        speedDialName(raw)?.let { return it to true }
-        when (d.handlePresentation) {
-            TelecomManager.PRESENTATION_RESTRICTED -> return "Withheld number" to false
-            TelecomManager.PRESENTATION_UNKNOWN, TelecomManager.PRESENTATION_PAYPHONE,
-            TelecomManager.PRESENTATION_UNAVAILABLE -> return "Unknown caller" to false
-        }
-        if (d.callerDisplayNamePresentation == TelecomManager.PRESENTATION_ALLOWED) {
-            d.callerDisplayName?.takeIf { it.isNotBlank() }?.let { return it to true }
-        }
-        return format(raw).ifBlank { "Unknown caller" } to false
-    }
-
-    /** A speed-dial entry typed in with its own number, for someone who isn't in Contacts. */
-    private fun speedDialName(raw: String): String? {
-        if (raw.isBlank()) return null
-        return speedDial.firstOrNull { e -> e.number?.let { PhoneNumberUtils.areSamePhoneNumber(it, raw, country) } == true }?.name
-    }
-
-    private val country: String by lazy {
-        val tm = getSystemService(TelephonyManager::class.java)
-        runCatching { tm.networkCountryIso.ifBlank { tm.simCountryIso } }.getOrNull()
-            ?.takeIf { it.isNotBlank() }?.uppercase() ?: Locale.getDefault().country
-    }
-
-    private fun format(raw: String): String =
-        if (raw.isBlank()) "" else PhoneNumberUtils.formatNumber(raw, country) ?: raw
+    private val country: String by lazy { Caller.country(this) }
 
     private fun duration(since: Long): String {
         if (since <= 0) return ""

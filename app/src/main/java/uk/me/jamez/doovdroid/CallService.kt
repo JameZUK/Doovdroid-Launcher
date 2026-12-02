@@ -32,13 +32,21 @@ class CallService : InCallService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val power by lazy { getSystemService(PowerManager::class.java) }
+    private lateinit var announcer: Announcer
+
+    /** Stop announcing as soon as the call is answered, rejected or gone. */
+    private val announceWatch = Runnable { if (Calls.ringing().isEmpty()) announcer.stop() }
 
     override fun onCreate() {
         super.onCreate()
+        announcer = Announcer(this)
+        Calls.addListener(announceWatch)
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
     }
 
     override fun onDestroy() {
+        Calls.removeListener(announceWatch)
+        announcer.shutdown()
         runCatching { unregisterReceiver(screenOff) }
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()
@@ -48,6 +56,19 @@ class CallService : InCallService() {
         Log.i(TAG, "call added: ${Calls.stateName(call.details.state)}")
         Calls.add(call)
         show()
+        maybeAnnounce(call)
+    }
+
+    /**
+     * "Alice calling", if turned on (announce=on). Only for a call ringing on its own: a second call
+     * during a call gets Android's quiet call-waiting beep, not the ringtone.
+     */
+    private fun maybeAnnounce(call: Call) {
+        if (call.details.state != Call.STATE_RINGING || Calls.all.size != 1) return
+        val cfg = Config.load(this)
+        if (!cfg.announce) return
+        val country = Caller.country(this)
+        announcer.start(call) { Caller.of(call.details, cfg.speedDial, country).spoken }
     }
 
     override fun onCallRemoved(call: Call) {
@@ -62,6 +83,7 @@ class CallService : InCallService() {
     override fun onSilenceRinger() {
         Log.i(TAG, "ringtone silenced")
         Calls.ringtoneSilenced()
+        announcer.stop()
     }
 
     private val screenOff = object : BroadcastReceiver() {

@@ -12,7 +12,7 @@ data class SpeedEntry(val name: String, val number: String?)
  * Written with a template the first time the app runs; edit it with adb (scripts/conf.sh).
  * Re-read every time the home screen comes back, so a change shows after the red key.
  */
-data class Config(val pin: String, val style: String, val speedDial: List<SpeedEntry>) {
+data class Config(val pin: String, val style: String, val speedDial: List<SpeedEntry>, val announce: Boolean = false) {
     /** What to type on the home screen. No real phone number starts with 0000. */
     val adminCode: String get() = ADMIN_PREFIX + pin
 
@@ -24,6 +24,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
         val DEFAULT = Config(DEFAULT_PIN, "lcd", emptyList())
 
         private const val TAG = "Doovdroid"
+        private const val ANNOUNCE_COMMENT = "# Say who's calling (\"Alice calling\") while it rings, the first 3 times: on or off."
 
         private val TEMPLATE = """
             |# Doovdroid settings. Lines starting with # are ignored.
@@ -35,6 +36,9 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
             |
             |# Screen colours: lcd (pale green), light (black on white) or dark (white on black).
             |style=lcd
+            |
+            |$ANNOUNCE_COMMENT
+            |announce=off
             |
             |# Speed dial, top to bottom, up to $MAX_SPEED_DIAL. The name exactly as it is in Contacts;
             |# its number is looked up. To force a number: speed=Name|07700900123
@@ -55,6 +59,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
             }
             var pin = DEFAULT_PIN
             var style = "lcd"
+            var announce = false
             val speed = mutableListOf<SpeedEntry>()
             for (raw in lines) {
                 val line = raw.trim()
@@ -66,6 +71,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
                 when (key) {
                     "pin" -> if (value.length in 4..12 && value.all { it.isDigit() }) pin = value
                     "style" -> style = value.lowercase()
+                    "announce" -> announce = value.lowercase() in setOf("on", "yes", "true", "1")
                     "speed" -> if (value.isNotEmpty() && speed.size < MAX_SPEED_DIAL) {
                         val bar = value.indexOf('|')
                         speed += if (bar < 0) SpeedEntry(value, null)
@@ -73,7 +79,26 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
                     }
                 }
             }
-            return Config(pin, style, speed.filter { it.name.isNotEmpty() })
+            return Config(pin, style, speed.filter { it.name.isNotEmpty() }, announce)
+        }
+
+        /** Turn caller announcements on or off (the `announce=` line), keeping everything else. */
+        fun saveAnnounce(ctx: Context, on: Boolean): Boolean = rewrite(ctx) { lines ->
+            val value = "announce=" + if (on) "on" else "off"
+            val out = mutableListOf<String>()
+            var done = false
+            for (line in lines) {
+                if (isKeyLine(line, "announce")) {
+                    if (!done) { out += value; done = true }
+                    continue
+                }
+                out += line
+            }
+            if (!done) {
+                while (out.isNotEmpty() && out.last().isBlank()) out.removeAt(out.lastIndex)
+                out += listOf("", ANNOUNCE_COMMENT, value)
+            }
+            out
         }
 
         /**
@@ -81,18 +106,12 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
          * lines go where the first old one was, or at the end if there were none. Written to a temporary
          * file and renamed over the original, so a half-written file is never read.
          */
-        fun saveSpeedDial(ctx: Context, entries: List<SpeedEntry>): Boolean {
-            val f = file(ctx) ?: return false
-            if (!f.exists()) load(ctx)
-            val lines = runCatching { f.readLines() }.getOrElse {
-                Log.w(TAG, "Can't read $f", it)
-                return false
-            }
+        fun saveSpeedDial(ctx: Context, entries: List<SpeedEntry>): Boolean = rewrite(ctx) { lines ->
             val speedLines = entries.take(MAX_SPEED_DIAL).map { e -> "speed=${e.name}" + (e.number?.let { "|$it" } ?: "") }
             val out = mutableListOf<String>()
             var inserted = false
             for (line in lines) {
-                if (isSpeedLine(line)) {
+                if (isKeyLine(line, "speed")) {
                     if (!inserted) { out += speedLines; inserted = true }
                     continue
                 }
@@ -102,6 +121,18 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
                 while (out.isNotEmpty() && out.last().isBlank()) out.removeAt(out.lastIndex)
                 out += speedLines
             }
+            out
+        }
+
+        /** Read the file, change its lines, write it back safely (see [saveSpeedDial]). */
+        private fun rewrite(ctx: Context, change: (List<String>) -> List<String>): Boolean {
+            val f = file(ctx) ?: return false
+            if (!f.exists()) load(ctx)
+            val lines = runCatching { f.readLines() }.getOrElse {
+                Log.w(TAG, "Can't read $f", it)
+                return false
+            }
+            val out = change(lines)
             val tmp = File(f.parentFile, "$FILE_NAME.tmp")
             return runCatching {
                 tmp.writeText(out.joinToString("\n", postfix = "\n"))
@@ -116,11 +147,11 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
             }
         }
 
-        private fun isSpeedLine(line: String): Boolean {
+        private fun isKeyLine(line: String, key: String): Boolean {
             val t = line.trim()
             if (t.startsWith("#")) return false
             val eq = t.indexOf('=')
-            return eq > 0 && t.substring(0, eq).trim().equals("speed", ignoreCase = true)
+            return eq > 0 && t.substring(0, eq).trim().equals(key, ignoreCase = true)
         }
     }
 }

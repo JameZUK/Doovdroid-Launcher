@@ -20,6 +20,9 @@ pin=3210
 # Screen colours: lcd (pale green), light (black on white) or dark (white on black).
 style=lcd
 
+# Say who's calling ("Alice calling") while it rings, the first 3 times: on or off.
+announce=off
+
 # Speed dial, top to bottom, up to 8.
 speed=Alice
 speed=Ben
@@ -30,11 +33,13 @@ speed=Carol|07700900003
 |---------|-------|---------|
 | `pin=` | The admin PIN. The code to type is `0000` followed by this | `3210` |
 | `style=` | Screen colours: `lcd`, `light` or `dark` | `lcd` |
+| `announce=` | `on` to [say who's calling](calls.md#saying-whos-calling-optional) while it rings | `off` |
 | `speed=` | One person per line, top to bottom. The name exactly as it is in Contacts | none: starred contacts are shown |
 | `speed=Name\|number` | A person with a fixed number (they don't need to be in Contacts) | |
 
 Lines starting with `#` are ignored. The [speed-dial editor](speed-dial.md) only rewrites the
-`speed=` lines; everything else is left as it is.
+`speed=` lines, and the admin menu's *Announce callers* only the `announce=` line; everything else
+is left as it is.
 
 ## Editing it from a computer
 

@@ -21,6 +21,24 @@ Setup sets a classic British "ring-ring" telephone bell. It's synthesised by
 gongs, a 25 Hz clapper and the UK ring cadence (0.4 s on, 0.2 s off, 0.4 s on, 2 s off). It shows
 in Settings › Sound as *British ring* if anyone wants to pick something else.
 
+## Saying who's calling (optional)
+
+With **Announce callers** on (in the [admin menu](admin-menu.md), or `announce=on` in the
+[settings file](settings-file.md)), the phone says who's calling in the pause after each ring-ring,
+the first three times: *ring-ring, "Alice calling", ring-ring, "Alice calling", ...* Then it just
+rings.
+
+- The name is the one in Contacts (or Speed dial). Anyone else is *"Unknown number"*, and a hidden
+  number *"Withheld number"*.
+- It speaks at the ring volume, and not at all when the phone is on silent, vibrate or Do Not
+  Disturb. It stops as soon as the call is answered or rejected, or red silences the ringing.
+- The voice is Google's offline British English one. The phone's own default speech engine is
+  Chinese, so Doovdroid asks for Google's by name.
+- Android still plays the ringtone: the voice is only added on top, so if speech ever fails the
+  phone still rings. The words are timed to the pauses in the British ring; with another ringtone
+  they may overlap the ringing.
+- Not for a second call during a call (that's a quiet beep, not the ringtone).
+
 ## Keys
 
 | When | Key | Does |

@@ -2,6 +2,10 @@
 
 ## 0.4 — unreleased
 
+- **Announce callers** (optional, in the admin menu): says "Alice calling" in the pause after each
+  ring-ring, the first three times, in Google's offline British voice. "Unknown number" for anyone
+  not in Contacts. Off by default; `announce=` in the settings file.
+
 - **British ring.** Setup sets a classic "ring-ring" telephone bell as the ringtone, made by
   `scripts/make-ringtone.py`. Restore puts the maker's ringtone back.
 
