@@ -21,16 +21,17 @@ import android.util.Log
  *  - Red is the power key, which apps never see. In a call Android hangs up on it by itself (setup
  *    turns on "power button ends call"), but only while the screen is on. So the screen must stay on:
  *    if it goes off during a call and stays off, it's switched back on.
- *  - While ringing, Android's red only silences the ringtone and turns the screen off. Both together,
- *    close in time, mean red: the call is rejected. Either alone isn't enough: the volume keys (and
- *    `*` `#`, which this phone turns into volume keys) also silence the ringtone, and one of the
- *    phone's own system apps blinks the screen off and on whenever a call starts.
+ *  - While ringing, Android's red only silences the ringtone. What follows depends on the phone:
+ *    stock Android turns the screen off; this one sends the phone home (see HomeActivity). Silenced
+ *    plus either of those, close in time, means red: the call is rejected ([Calls.rejectIfRed]).
+ *    Silenced alone isn't enough: the volume keys (and `*` `#`, which this phone turns into volume
+ *    keys) silence the ringtone too.
+ * The right soft key also rejects and hangs up; that one is an ordinary key ([CallActivity]).
  */
 class CallService : InCallService() {
 
     private val handler = Handler(Looper.getMainLooper())
     private val power by lazy { getSystemService(PowerManager::class.java) }
-    private var silencedAt = NEVER
 
     override fun onCreate() {
         super.onCreate()
@@ -60,22 +61,14 @@ class CallService : InCallService() {
     /** Red, or a volume key, while ringing. Android stops the ringtone itself. */
     override fun onSilenceRinger() {
         Log.i(TAG, "ringtone silenced")
-        silencedAt = SystemClock.uptimeMillis()
+        Calls.ringtoneSilenced()
     }
 
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val ringing = Calls.ringing()
-            if (ringing.isNotEmpty()) {
-                if (SystemClock.uptimeMillis() - silencedAt > RED_WINDOW_MS) {
-                    Log.i(TAG, "screen off while ringing, but not from red; ignored")
-                    return
-                }
-                Log.i(TAG, "red while ringing: rejecting")
-                silencedAt = NEVER
-                ringing.forEach { it.reject(false, null) }
+            if (Calls.ringing().isNotEmpty()) {
                 // Rejected a second call during a call: the first still needs a screen that's on.
-                if (Calls.all.any { it !in ringing }) wake()
+                if (Calls.rejectIfRed("screen off") && Calls.anyLive()) wake()
                 return
             }
             if (!Calls.isEmpty) {
@@ -112,8 +105,6 @@ class CallService : InCallService() {
 
     companion object {
         const val TAG = "DoovdroidCall"
-        private const val NEVER = -100_000L
-        private const val RED_WINDOW_MS = 2000L
         private const val SCREEN_BACK_MS = 1000L
         private const val WAKE_MS = 3000L
     }
@@ -137,6 +128,8 @@ object Calls {
         override fun onPostDialWait(call: Call, remainingPostDialSequence: String) = call.postDialContinue(true)
     }
 
+    private var silencedAt = NEVER
+
     val all: List<Call> get() = calls.toList()
     val isEmpty: Boolean get() = calls.isEmpty()
 
@@ -154,6 +147,43 @@ object Calls {
     }
 
     fun ringing(): List<Call> = calls.filter { it.details.state == Call.STATE_RINGING }
+
+    /** A call that's dialling, live or on hold: not ringing, not over. */
+    fun anyLive(): Boolean = calls.any { it.details.state in LIVE }
+
+    /** Red or a volume key while ringing (Android's "silence ringer"). */
+    fun ringtoneSilenced() {
+        silencedAt = SystemClock.uptimeMillis()
+    }
+
+    /**
+     * Red while ringing is the ringtone being silenced and then, within a moment, [what]: the screen
+     * going off, or Android sending the phone home. If so, rejects the ringing call(s).
+     */
+    fun rejectIfRed(what: String): Boolean {
+        val ringing = ringing()
+        if (ringing.isEmpty()) return false
+        if (SystemClock.uptimeMillis() - silencedAt > RED_WINDOW_MS) {
+            Log.i(CallService.TAG, "$what while ringing, but not just after red; ignored")
+            return false
+        }
+        Log.i(CallService.TAG, "red while ringing ($what): rejecting")
+        silencedAt = NEVER
+        ringing.forEach { it.reject(false, null) }
+        return true
+    }
+
+    /** The right soft key on the call screen: rejects a ringing call, otherwise hangs up. */
+    fun endFromSoftKey() {
+        val ringing = ringing()
+        if (ringing.isNotEmpty()) {
+            Log.i(CallService.TAG, "right soft key: rejecting")
+            ringing.forEach { it.reject(false, null) }
+        } else {
+            Log.i(CallService.TAG, "right soft key: hanging up")
+            calls.filter { it.details.state != Call.STATE_DISCONNECTED }.forEach { it.disconnect() }
+        }
+    }
 
     /** The call the screen is about: one that's ringing, then one that's live, then any. */
     fun main(): Call? = ringing().firstOrNull()
@@ -192,6 +222,9 @@ object Calls {
         Call.STATE_SIMULATED_RINGING -> "simulated ringing"
         else -> "state $state"
     }
+
+    private const val NEVER = -100_000L
+    private const val RED_WINDOW_MS = 2000L
 
     private val LIVE = setOf(
         Call.STATE_ACTIVE, Call.STATE_DIALING, Call.STATE_CONNECTING, Call.STATE_NEW,

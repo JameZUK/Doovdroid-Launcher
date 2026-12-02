@@ -11,18 +11,19 @@ in the same style as the home screen. It's there so that hanging up always works
 - **Who:** the contact's name, large, with the number underneath. For someone not in Contacts, the
   number. *Withheld number* or *Unknown caller* when there's no number.
 - **How long** the call has lasted, once it's answered.
-- **The keys that work**, at the bottom.
+- **The keys that work**, at the bottom, and above the right soft key what it does (*Reject* or
+  *Hang up*).
 
 ## Keys
 
 | When | Key | Does |
 |------|-----|------|
 | Ringing | **Green** | Answers |
-| Ringing | **Red** | Rejects the call |
-| Calling or in a call | **Red** | Hangs up |
+| Ringing | **Red** or the **right soft key** | Rejects the call |
+| Calling or in a call | **Red** or the **right soft key** | Hangs up |
 
-**Every other key does nothing on this screen**: OK, the soft keys, the digits, `*`, `#` and the
-volume keys. So does touch, swipes included. Pressing the wrong key can't hang up, put the call on
+**Every other key does nothing on this screen**: OK, the left soft key, the digits, `*`, `#` and
+the volume keys. So does touch, swipes included. Pressing the wrong key can't hang up, put the call on
 hold, open another app or leave the call screen.
 
 That also means **no menu choices** ("press 1 for…") and **no volume changes** during a call.
@@ -36,9 +37,11 @@ With the screen off, red just wakes the phone up, which feels like "red didn't w
 screen keeps the screen on for the whole call, and if anything else turns it off, it's switched
 straight back on. So red always hangs up.
 
-While a call is ringing, Android's own handling of red only silences the ringtone (and turns the
-screen off). Doovdroid turns that into rejecting the call, like a Nokia. The volume keys also
-silence the ringtone, but they don't reject the call.
+While a call is ringing, Android's own handling of red only silences the ringtone (and then, on
+this phone, sends it to the home screen). Doovdroid turns that into rejecting the call, like a
+Nokia. The volume keys also silence the ringtone, but they don't reject the call.
+
+The right soft key, just above red, is an ordinary key, so it rejects and hangs up directly.
 
 **Lift to wake must be off** (setup does this). On this phone it isn't just lift-to-wake: during
 calls the same Settings service uses the motion sensor as a pretend proximity sensor, blanking the

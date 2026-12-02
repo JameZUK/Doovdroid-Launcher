@@ -22,9 +22,9 @@ Elsewhere:
 
 | Where | Key | Does |
 |-------|-----|------|
-| Calling or in a call | **Red** | Hangs up. Nothing else does anything: see [Calls](calls.md) |
+| Calling or in a call | **Red** or **right soft key** | Hangs up. Nothing else does anything: see [Calls](calls.md) |
 | Incoming call | **Green** | Answers |
-| Incoming call | **Red** | Rejects the call |
+| Incoming call | **Red** or **right soft key** | Rejects the call |
 | Lock screen | **Left soft key** | Unlocks |
 | Any app | **Right soft key** | Back |
 | Anywhere | Hold **red** | Power menu (power off, restart) |

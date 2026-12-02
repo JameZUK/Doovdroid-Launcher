@@ -5,7 +5,7 @@
 - **A simple call screen.** Doovdroid is now also the phone app. Calls show who it is and how long
   it's been, in large type. Green answers and red rejects while ringing; in a call only red works,
   and it always hangs up (the screen stays on, so red can't just wake it). Every other key and touch
-  does nothing. See [Calls](docs/calls.md).
+  does nothing. The right soft key also rejects and hangs up. See [Calls](docs/calls.md).
 - Setup turns off **Lift to wake**: during calls it blanked the screen whenever the phone was held
   upright (so red couldn't hang up) and could flicker it on and off.
 - Setup turns on the **keypad backlight** (it was switched off).

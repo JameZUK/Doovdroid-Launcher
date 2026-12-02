@@ -26,9 +26,10 @@ import android.widget.TextView
 import java.util.Locale
 
 /**
- * The call screen: who it is, and the one or two keys that do anything.
- *  - Ringing: green answers, red rejects.
- *  - In a call: red hangs up. Every other key, and touch, does nothing.
+ * The call screen: who it is, and the few keys that do anything.
+ *  - Ringing: green answers; red or the right soft key rejects.
+ *  - In a call: red or the right soft key hangs up. Every other key, and touch, does nothing.
+ * The bar along the bottom labels the right soft key, as on the home screen.
  * The screen stays on for the whole call, because red only hangs up while the screen is on; with the
  * screen off it would just wake the phone. Red itself is handled in [CallService].
  */
@@ -44,6 +45,7 @@ class CallActivity : Activity() {
     private lateinit var number: TextView
     private lateinit var status: TextView
     private lateinit var hint: TextView
+    private lateinit var softRight: TextView
 
     private var shownACall = false
     private var finishing = false
@@ -97,13 +99,18 @@ class CallActivity : Activity() {
     /** Touch does nothing here. */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean = true
 
-    /** Only green does anything, and only while ringing. Back, the digits, volume: all swallowed. */
+    /**
+     * Green answers a ringing call; the right soft key rejects or hangs up. The digits, OK, the left
+     * soft key and the volume keys are all swallowed. (Red never arrives here: see [CallService].)
+     */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.keyCode == KeyEvent.KEYCODE_CALL && event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-            Calls.ringing().firstOrNull()?.let {
+        if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_CALL -> Calls.ringing().firstOrNull()?.let {
                 Log.i(TAG, "green: answering")
                 it.answer(VideoProfile.STATE_AUDIO_ONLY)
             }
+            in END_KEYS -> Calls.endFromSoftKey()
         }
         return true
     }
@@ -153,6 +160,11 @@ class CallActivity : Activity() {
             Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> ""
             else -> keys("Red" to " to hang up")
         }
+        softRight.text = when (state) {
+            Call.STATE_RINGING -> "Reject"
+            Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED -> ""
+            else -> "Hang up"
+        }
     }
 
     /** No calls left: show "Call ended" for a moment, then go back to whatever was there before. */
@@ -163,6 +175,7 @@ class CallActivity : Activity() {
         }
         heading.text = "Call ended"
         hint.text = ""
+        softRight.text = ""
         main.removeCallbacks(finishNow)
         main.postDelayed(finishNow, ENDED_MS)
     }
@@ -266,7 +279,16 @@ class CallActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(px(4f), 0, px(4f), 0)
         }
-        root.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(24f)))
+        root.addView(hint, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(20f)))
+
+        // Soft-key bar, as on the home screen: only the right key does anything here.
+        root.addView(rule())
+        softRight = Ui.text(this, 5.8f * u, Ui.BOLD).apply {
+            setTextColor(p.ink)
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setPadding(px(3.4f), 0, px(3.4f), 0)
+        }
+        root.addView(softRight, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, px(9f)))
         return root
     }
 
@@ -280,5 +302,8 @@ class CallActivity : Activity() {
     companion object {
         private const val TAG = CallService.TAG
         private const val ENDED_MS = 2000L
+
+        /** The right soft key (the dash key above red) sends BACK on this phone. */
+        private val END_KEYS = setOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_SOFT_RIGHT, KeyEvent.KEYCODE_ENDCALL)
     }
 }

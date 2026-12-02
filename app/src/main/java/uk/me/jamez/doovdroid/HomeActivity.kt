@@ -155,6 +155,8 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Red while ringing: this phone silences the ringtone and then sends the phone home.
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) Calls.rejectIfRed("sent home")
         dial.clear()
         selected = 0
         takeDialIntent(intent)
