@@ -2,6 +2,12 @@
 
 [← Back to the README](../README.md)
 
+<p>
+  <img src="images/call-incoming.png" width="240" alt="An incoming call: Alice and her number in large type, Green to answer, Red to reject, and Reject above the right soft key">
+  &nbsp;
+  <img src="images/call-active.png" width="240" alt="In a call: Alice, her number and the time so far, Red to hang up, and Hang up above the right soft key">
+</p>
+
 Doovdroid is also the phone app: every phone call, in or out, gets its own very simple call screen,
 in the same style as the home screen. It's there so that hanging up always works.
 

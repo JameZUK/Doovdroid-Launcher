@@ -75,6 +75,14 @@
             android:taskAffinity="uk.me.jamez.doovdroid.call"
             android:turnScreenOn="true" />
 
+        <!-- The call screen with a made-up caller, for documentation screenshots (CallActivity.Demo).
+             Needs DUMP, which adb has and apps don't: no app can open a fake call screen. -->
+        <activity-alias
+            android:name=".CallScreenDemo"
+            android:exported="true"
+            android:permission="android.permission.DUMP"
+            android:targetActivity=".CallActivity" />
+
         <!-- The British ring, as a ringtone Android can play (see RingtoneProvider). Read-only and
              harmless, so open to everyone: system_server plays ringtones. -->
         <provider

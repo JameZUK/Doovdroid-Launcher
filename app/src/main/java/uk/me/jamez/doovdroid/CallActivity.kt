@@ -46,6 +46,14 @@ class CallActivity : Activity() {
     private var shownACall = false
     private var finishing = false
 
+    /**
+     * A made-up call to show instead of the real ones, for documentation screenshots. Only when
+     * started as .CallScreenDemo, which needs adb (see the manifest):
+     *   adb shell am start -n uk.me.jamez.doovdroid/.CallScreenDemo --es state ringing|active
+     */
+    private class Demo(val state: Int, val since: Long)
+    private var demo: Demo? = null
+
     // ---------------------------------------------------------------- lifecycle
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +64,7 @@ class CallActivity : Activity() {
         val cfg = Config.load(this)
         palette = Palette.named(cfg.style)
         speedDial = cfg.speedDial
+        demo = demoFrom(intent)
         setContentView(buildViews())
         Ui.hideSystemBars(window)
         Calls.addListener(update)
@@ -64,7 +73,14 @@ class CallActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        demo = demoFrom(intent) // a real call always replaces a demo
         render()
+    }
+
+    private fun demoFrom(intent: Intent?): Demo? {
+        if (intent?.component?.className != "$packageName.CallScreenDemo") return null
+        val state = if (intent.getStringExtra("state") == "active") Call.STATE_ACTIVE else Call.STATE_RINGING
+        return Demo(state, System.currentTimeMillis() - intent.getLongExtra("seconds", 95) * 1000)
     }
 
     override fun onResume() {
@@ -101,6 +117,10 @@ class CallActivity : Activity() {
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action != KeyEvent.ACTION_DOWN || event.repeatCount != 0) return true
+        if (demo != null) {
+            if (event.keyCode in END_KEYS) finish()
+            return true
+        }
         when (event.keyCode) {
             KeyEvent.KEYCODE_CALL -> Calls.ringing().firstOrNull()?.let {
                 Log.i(TAG, "green: answering")
@@ -120,6 +140,10 @@ class CallActivity : Activity() {
     private fun render() {
         if (finishing) return
         main.removeCallbacks(tick)
+        demo?.let {
+            show(it.state, Caller("Alice", true, false, DEMO_NUMBER), it.since, 0, null)
+            return
+        }
         val call = Calls.main()
         if (call == null) {
             ended()
@@ -128,11 +152,13 @@ class CallActivity : Activity() {
         main.removeCallbacks(finishNow)
         shownACall = true
         val d = call.details
-        val state = d.state
-        val caller = Caller.of(d, speedDial, country)
+        val others = Calls.all.count { it != call && it.details.state != Call.STATE_DISCONNECTED }
+        show(d.state, Caller.of(d, speedDial, country), d.connectTimeMillis, others, d.disconnectCause?.label)
+    }
+
+    private fun show(state: Int, caller: Caller, connectedAt: Long, others: Int, endedBecause: CharSequence?) {
         name.text = caller.label
         number.text = if (caller.named) caller.number else ""
-        val others = Calls.all.count { it != call && it.details.state != Call.STATE_DISCONNECTED }
 
         heading.text = when (state) {
             Call.STATE_RINGING -> "Incoming call"
@@ -143,11 +169,11 @@ class CallActivity : Activity() {
         }
         when (state) {
             Call.STATE_ACTIVE -> {
-                status.text = duration(d.connectTimeMillis)
+                status.text = duration(connectedAt)
                 main.postDelayed(tick, 1000)
             }
             Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED ->
-                d.disconnectCause?.label?.toString()?.takeIf { it.isNotBlank() }?.let { status.text = it }
+                endedBecause?.toString()?.takeIf { it.isNotBlank() }?.let { status.text = it }
             Call.STATE_RINGING -> status.text = if (others > 0) "You're already in a call" else ""
             else -> status.text = ""
         }
@@ -269,6 +295,8 @@ class CallActivity : Activity() {
     companion object {
         private const val TAG = CallService.TAG
         private const val ENDED_MS = 2000L
+        // Ofcom's range for drama: never a real phone (and Android won't format it, so it's done here).
+        private const val DEMO_NUMBER = "07700 900001"
 
         /** The right soft key (the dash key above red) sends BACK on this phone. */
         private val END_KEYS = setOf(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_SOFT_RIGHT, KeyEvent.KEYCODE_ENDCALL)

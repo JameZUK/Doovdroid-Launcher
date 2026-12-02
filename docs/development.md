@@ -60,6 +60,10 @@ that's in real use:
   `dumpsys window | grep mCurrentFocus` instead.
 - **No personal data in the repo.** For screenshots, temporarily put made-up names with numbers from
   the 07700 900xxx drama range in the settings file, then put the real file back.
+- **The call screen** can't be screenshotted on a real call without showing a real caller. Open it
+  with a made-up one instead (only adb can; `KEYCODE_BACK` closes it, and a real call replaces it):
+  `scripts/adb.sh shell am start -n uk.me.jamez.doovdroid/.CallScreenDemo --es state ringing`
+  (or `--es state active --el seconds 95`).
 - **Finding out what a key sends:** `scripts/adb.sh shell getevent -lt` (no device argument), while
   someone presses each key a different number of times.
 

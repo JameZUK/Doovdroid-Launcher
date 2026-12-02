@@ -6,6 +6,8 @@
   `personal/`, which is built into your copy of the launcher and can be made the ringtone. Setup
   keeps it.
 - Caller announcements only happen while the British ring is the ringtone (they're timed to it).
+- Screenshots of the call screen in the docs, from a made-up caller that only adb can open
+  (`.CallScreenDemo`).
 
 ## 0.4 — 2026-12-02
 
