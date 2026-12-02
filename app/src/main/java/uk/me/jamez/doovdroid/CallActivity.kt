@@ -1,15 +1,10 @@
 package uk.me.jamez.doovdroid
 
 import android.app.Activity
-import android.content.BroadcastReceiver
-import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.PowerManager
-import android.os.SystemClock
 import android.telecom.Call
 import android.telecom.TelecomManager
 import android.telecom.VideoProfile
@@ -35,12 +30,7 @@ import java.util.Locale
  *  - Ringing: green answers, red rejects.
  *  - In a call: red hangs up. Every other key, and touch, does nothing.
  * The screen stays on for the whole call, because red only hangs up while the screen is on; with the
- * screen off it would just wake the phone.
- *
- * Red is the power key, which apps never see. Android hangs up on it by itself (setup turns on
- * "power button ends call"), but while a call is ringing it only silences the ringtone and turns the
- * screen off. So "the screen went off while this screen was showing" is how red is noticed here: the
- * screen can't time out, so nothing else turns it off.
+ * screen off it would just wake the phone. Red itself is handled in [CallService].
  */
 class CallActivity : Activity() {
 
@@ -55,8 +45,6 @@ class CallActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var hint: TextView
 
-    private var resumed = false
-    private var pausedAt = 0L
     private var shownACall = false
     private var finishing = false
 
@@ -72,7 +60,6 @@ class CallActivity : Activity() {
         speedDial = cfg.speedDial
         setContentView(buildViews())
         Ui.hideSystemBars(window)
-        registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
         Calls.addListener(update)
         render()
     }
@@ -84,15 +71,12 @@ class CallActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        resumed = true
         Ui.hideSystemBars(window)
         GuardService.blockTouch(this, true)
         render()
     }
 
     override fun onPause() {
-        resumed = false
-        pausedAt = SystemClock.uptimeMillis()
         GuardService.blockTouch(this, false)
         super.onPause()
     }
@@ -104,7 +88,6 @@ class CallActivity : Activity() {
 
     override fun onDestroy() {
         Calls.removeListener(update)
-        runCatching { unregisterReceiver(screenOff) }
         main.removeCallbacksAndMessages(null)
         super.onDestroy()
     }
@@ -123,38 +106,6 @@ class CallActivity : Activity() {
             }
         }
         return true
-    }
-
-    /** See the class comment: the screen going off while this screen is up means red was pressed. */
-    private val screenOff = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val wasShowing = resumed || SystemClock.uptimeMillis() - pausedAt < SCREEN_OFF_GRACE_MS
-            if (!wasShowing) return
-            val ringing = Calls.ringing()
-            when {
-                ringing.isNotEmpty() -> {
-                    Log.i(TAG, "red while ringing: rejecting")
-                    ringing.forEach { it.reject(false, null) }
-                    // Rejected a second call while already in one: the screen has to come back on, or
-                    // the next press of red would only wake it instead of hanging up.
-                    if (Calls.all.any { it !in ringing }) wakeScreen()
-                }
-                !Calls.isEmpty -> {
-                    Log.i(TAG, "screen off during a call: hanging up")
-                    Calls.all.forEach { it.disconnect() }
-                }
-                else -> finishNow.run()
-            }
-        }
-    }
-
-    @Suppress("DEPRECATION") // SCREEN_BRIGHT_WAKE_LOCK: still the way to switch the screen on from code
-    private fun wakeScreen() {
-        runCatching {
-            getSystemService(PowerManager::class.java)
-                .newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "doovdroid:call")
-                .acquire(WAKE_MS)
-        }.onFailure { Log.w(TAG, "Can't wake the screen", it) }
     }
 
     // ---------------------------------------------------------------- screen
@@ -329,7 +280,5 @@ class CallActivity : Activity() {
     companion object {
         private const val TAG = CallService.TAG
         private const val ENDED_MS = 2000L
-        private const val SCREEN_OFF_GRACE_MS = 1500L
-        private const val WAKE_MS = 3000L
     }
 }

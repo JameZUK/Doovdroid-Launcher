@@ -33,10 +33,15 @@ After a call the screen shows *Call ended* for two seconds, then goes back to wh
 
 Red is really the power key on this phone. Android only lets it end a call while the screen is on.
 With the screen off, red just wakes the phone up, which feels like "red didn't work". The call
-screen keeps the screen on for the whole call, so red always hangs up.
+screen keeps the screen on for the whole call, and if anything else turns it off, it's switched
+straight back on. So red always hangs up.
 
-While a call is ringing, Android's own handling of red only silences the ringtone. The call screen
-turns that into rejecting the call, like a Nokia.
+While a call is ringing, Android's own handling of red only silences the ringtone (and turns the
+screen off). Doovdroid turns that into rejecting the call, like a Nokia. The volume keys also
+silence the ringtone, but they don't reject the call.
+
+The screen may blink off and on once as a call starts. That's one of the phone's own system apps,
+not Doovdroid, and it does no harm.
 
 ## Calling out
 
