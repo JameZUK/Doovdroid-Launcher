@@ -43,13 +43,17 @@ settings put secure button_light_enabled 1
 
 step "ringtone: a classic British ring-ring, from inside the launcher (scripts/make-ringtone.py)"
 # Not a file on /sdcard: Android plays ringtones from system_server, which can't read shared storage.
-settings put system ringtone "$RINGTONE"
+# A personal ringtone already chosen from the launcher (scripts/make-clip.sh) is kept.
+case "$(settings get system ringtone)" in
+  content://$PKG.ringtone/*) echo "keeping the launcher ringtone already chosen" ;;
+  *) settings put system ringtone "$RINGTONE" ;;
+esac
 now=$(settings get system ringtone)
 echo "ringtone is now: $now"
-[ "$now" = "$RINGTONE" ] || echo "!! Android didn't accept it (see logcat SettingsProvider); ringtone left as it was"
+case "$now" in content://$PKG.ringtone/*) ;; *) echo "!! Android didn't accept it (see logcat SettingsProvider); ringtone left as it was" ;; esac
 # An earlier setup copied it to /sdcard/Ringtones instead; tidy that away (after the switch above,
 # so the ringtone never points at a deleted file).
-if [ "$now" = "$RINGTONE" ] && [ -f "$OLD_RING" ]; then
+if [ "$now" != "${now#content://$PKG.ringtone/}" ] && [ -f "$OLD_RING" ]; then
   rm -f "$OLD_RING"
   am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$OLD_RING" >/dev/null
 fi

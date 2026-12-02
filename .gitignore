@@ -18,5 +18,9 @@ pulled/
 !app/src/main/res/**/*.png
 !docs/images/*.png
 
+# Personal extras built into this checkout's app but never published: e.g. ringtones cut from
+# music you own (personal/assets/ringtones/, see scripts/make-clip.sh)
+personal/
+
 # Where this checkout's phone is (serial, SSH host): see scripts/local.env.example
 scripts/local.env

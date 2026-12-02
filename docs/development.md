@@ -35,6 +35,7 @@ built in code and sized in percentages of the screen width, so the single screen
 | `scripts/conf.sh pull\|push` | Edit the [settings file](settings-file.md) |
 | `scripts/adb.sh …` | adb against the phone, wherever it's plugged in |
 | `scripts/lib.sh` | Shared: finds the phone from `scripts/local.env` |
+| `scripts/make-clip.sh` | Cuts a personal ringtone from a song you own, into git-ignored `personal/` (see [Calls](calls.md#your-own-ringtones)) |
 | `scripts/make-ringtone.py` | Rebuilds the British ring, `app/src/main/res/raw/british_ring.ogg` (needs numpy and ffmpeg) |
 
 ## Build

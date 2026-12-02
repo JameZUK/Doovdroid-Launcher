@@ -7,6 +7,7 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import android.telecom.Call
@@ -19,8 +20,8 @@ import java.util.Locale
  *
  * Android still plays the ringtone; this only adds the voice, so if speech fails the phone simply
  * rings as normal. The pauses are found by timing: Android starts the ringtone as the call arrives,
- * and the British ring is 1 s of ringing then 2 s of quiet, over and over. With another ringtone the
- * words may land on top of the ringing.
+ * and the British ring is 1 s of ringing then 2 s of quiet, over and over. So it only speaks while
+ * the British ring is the ringtone: with any other the words would land on top of it.
  *
  * Uses Google's speech engine (the phone's default one is Chinese), in one of its offline British
  * voices (chosen in the admin menu: `voice=`), at the ring volume: silent when the phone is on
@@ -50,7 +51,7 @@ class Announcer private constructor(private val ctx: Context) {
     fun start(call: Call, words: () -> String) {
         stop()
         if (!allowed()) {
-            Log.i(TAG, "not announcing: the phone is on silent, vibrate or Do Not Disturb")
+            Log.i(TAG, "not announcing: another ringtone, or silent, vibrate or Do Not Disturb")
             return
         }
         this.call = call
@@ -192,11 +193,13 @@ class Announcer private constructor(private val ctx: Context) {
         Log.i(TAG, "voice: ${t.defaultEngine} / ${t.voice?.name} (${british.size} British voices installed)")
     }
 
-    /** Only when the phone is actually going to ring out loud. */
+    /** Only when the phone is actually going to ring out loud, with the British ring. */
     private fun allowed(): Boolean {
         val audio = ctx.getSystemService(AudioManager::class.java)
         val dnd = ctx.getSystemService(NotificationManager::class.java)
-        return audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
+        val ringtone = runCatching { Settings.System.getString(ctx.contentResolver, Settings.System.RINGTONE) }.getOrNull()
+        return ringtone == RingtoneProvider.BRITISH_URI &&
+            audio.ringerMode == AudioManager.RINGER_MODE_NORMAL &&
             audio.getStreamVolume(AudioManager.STREAM_RING) > 0 &&
             dnd.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
     }

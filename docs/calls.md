@@ -25,6 +25,21 @@ from its core system process, which isn't allowed to read that folder (it silent
 tone instead). The launcher serves it as `content://uk.me.jamez.doovdroid.ringtone/british_ring.ogg`.
 Choosing another ringtone in Settings › Sound still works.
 
+### Your own ringtones
+
+To use a clip of a song you own, cut it with [`scripts/make-clip.sh`](../scripts/make-clip.sh). It
+goes into `personal/` in your checkout, which git ignores, so it's never published. The next
+`scripts/deploy.sh` builds it into the launcher, and then:
+
+```sh
+scripts/make-clip.sh ~/Music/some-song.mp3 1:02 some-song      # start at 1:02, 25 s long
+scripts/deploy.sh
+scripts/adb.sh shell settings put system ringtone content://uk.me.jamez.doovdroid.ringtone/some-song.ogg
+```
+
+Setup leaves a ringtone chosen like this alone. To go back to the British ring, set
+`.../british_ring.ogg` the same way.
+
 ## Saying who's calling (optional)
 
 With **Announce callers** on (in the [admin menu](admin-menu.md), or `announce=on` in the
@@ -40,8 +55,8 @@ rings.
   **Voice** in the admin menu. The phone's own default speech engine is Chinese, so Doovdroid asks
   for Google's by name.
 - Android still plays the ringtone: the voice is only added on top, so if speech ever fails the
-  phone still rings. The words are timed to the pauses in the British ring; with another ringtone
-  they may overlap the ringing.
+  phone still rings. The words are timed to the pauses in the British ring, so **it only speaks
+  while the British ring is the ringtone**; with any other it stays quiet.
 - Not for a second call during a call (that's a quiet beep, not the ringtone).
 
 ## Keys

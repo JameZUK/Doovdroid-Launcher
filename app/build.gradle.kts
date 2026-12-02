@@ -21,6 +21,9 @@ android {
         debug { }
     }
 
+    // Personal ringtones (git-ignored, see scripts/make-clip.sh) are packaged as assets when present.
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("personal/assets"))
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

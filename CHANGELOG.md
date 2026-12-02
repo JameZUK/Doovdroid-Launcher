@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Personal ringtones:** `scripts/make-clip.sh` cuts a clip of a song you own into git-ignored
+  `personal/`, which is built into your copy of the launcher and can be made the ringtone. Setup
+  keeps it.
+- Caller announcements only happen while the British ring is the ringtone (they're timed to it).
+
 ## 0.4 — 2026-12-02
 
 - **Announce callers** (optional, in the admin menu): says "Alice calling" in the pause after each
