@@ -7,7 +7,8 @@ launcher (an Android *accessibility service*) that watches which app is on scree
 
 ## What it does
 
-Unless the [admin menu](admin-menu.md) has been opened in the last 15 minutes:
+While Doovdroid is the home app, and unless the [admin menu](admin-menu.md) has been opened in the
+last 15 minutes:
 
 | When | The guard |
 |------|-----------|
@@ -38,4 +39,7 @@ through it.
   on the lock screen.
 - **What it can see.** Accessibility services can read the screen. The guard only looks at *which
   app* is in front. It doesn't read or log anything else.
+- **It stands aside if another launcher is made the home app** (for example the Doov launcher, from
+  Settings). Otherwise it would send the phone "home", find the other launcher there, block it,
+  and go round in circles with the screen flicking between the two.
 - **Switching it off** happens with [`setup-phone.sh --restore`](installing.md#undoing-it).

@@ -2,6 +2,7 @@ package uk.me.jamez.doovdroid
 
 import android.accessibilityservice.AccessibilityService
 import android.app.KeyguardManager
+import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -14,12 +15,14 @@ import android.view.accessibility.AccessibilityEvent
 
 /**
  * Keeps the phone on the simple home screen (an accessibility service, enabled by
- * scripts/setup-phone.sh). Unless the admin code has been entered:
+ * scripts/setup-phone.sh). While Doovdroid is the home app, and unless the admin code has been entered:
  *  - the notification pull-down is closed as soon as it opens (it leads to Settings);
  *  - Settings, the app stores, the old launcher and the other hidden apps go straight back home;
  *  - when the screen goes off (the red key is the power key on this phone), the home screen is
  *    brought back, so waking the phone always starts from home. Not during a call or while ringing.
  * Calls, Messages, WhatsApp, Contacts, the keyboard and the system's own dialogs are left alone.
+ * If the family makes another launcher the home app, the guard stands aside completely: sending the
+ * phone "home" would then open that launcher, which the guard would block, and so on round in a loop.
  */
 class GuardService : AccessibilityService() {
 
@@ -32,7 +35,7 @@ class GuardService : AccessibilityService() {
      * active window is read.
      */
     private val backOutOfShade = Runnable {
-        if (Admin.isUnlocked(this)) return@Runnable
+        if (!guarding()) return@Runnable
         val locked = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
         val active = runCatching { rootInActiveWindow?.packageName?.toString() }.getOrNull()
         if (!locked && active == SYSTEM_UI) {
@@ -43,7 +46,7 @@ class GuardService : AccessibilityService() {
 
     private val screenOff = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (Admin.isUnlocked(context)) return
+            if (!guarding()) return
             // MODE_IN_CALL (phone), MODE_IN_COMMUNICATION (WhatsApp call), MODE_RINGTONE: leave alone.
             val mode = getSystemService(AudioManager::class.java)?.mode ?: AudioManager.MODE_NORMAL
             if (mode != AudioManager.MODE_NORMAL) return
@@ -67,7 +70,7 @@ class GuardService : AccessibilityService() {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         Log.d(TAG, "window: $pkg ${event.className}")
-        if (Admin.isUnlocked(this)) return
+        if (!guarding()) return
         when {
             pkg == SYSTEM_UI && isShade(event) -> {
                 Log.i(TAG, "closing the notification pull-down")
@@ -85,6 +88,12 @@ class GuardService : AccessibilityService() {
             }
         }
     }
+
+    /** On duty: Doovdroid is the home app and the admin menu hasn't unlocked the phone. */
+    private fun guarding(): Boolean = !Admin.isUnlocked(this) && isHomeApp()
+
+    private fun isHomeApp(): Boolean =
+        runCatching { getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME) }.getOrDefault(true)
 
     /** The pull-down shade / quick settings, as opposed to the lock screen, volume or power menu. */
     private fun isShade(event: AccessibilityEvent): Boolean {
