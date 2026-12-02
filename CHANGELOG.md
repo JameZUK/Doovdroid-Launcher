@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4 — unreleased
+## 0.4 — 2026-12-02
 
 - **Announce callers** (optional, in the admin menu): says "Alice calling" in the pause after each
   ring-ring, the first three times, in Google's offline British voice. "Unknown number" for anyone
