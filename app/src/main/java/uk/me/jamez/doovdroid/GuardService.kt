@@ -64,6 +64,8 @@ class GuardService : AccessibilityService() {
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
         instance = this
         applyTouch()
+        // The guard is always running: a good place to have the speech engine ready for calls.
+        Announcer.shared(this).warmUpIfOn()
     }
 
     override fun onDestroy() {

@@ -7,9 +7,13 @@
   not in Contacts. Off by default; `announce=` in the settings file.
 - **Voice picker** in the admin menu: steps through the phone's six British voices, saying a sample
   in each. `voice=` in the settings file.
+- The speech engine is kept running while announcements are on, so the name is ready for the first
+  pause (started from cold it took 1.7 s and missed it).
+- Red while ringing now also rejects when the home screen had been closed (after an update).
 
 - **British ring.** Setup sets a classic "ring-ring" telephone bell as the ringtone, made by
-  `scripts/make-ringtone.py`. Restore puts the maker's ringtone back.
+  `scripts/make-ringtone.py`. It's served from inside the launcher: Android can't play ringtones
+  from the phone's shared storage. Restore puts the maker's ringtone back.
 
 ## 0.3 — 2026-12-02
 

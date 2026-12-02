@@ -44,7 +44,7 @@ class AdminActivity : Activity() {
         voice = cfg.voice
         sampleName = cfg.speedDial.firstOrNull()?.name ?: "Alice"
         // The speech engine takes a moment to start; the Voice row fills in when it has.
-        speech = Announcer(this).apply {
+        speech = Announcer.shared(this).apply {
             useVoice(voice)
             onReady = { runOnUiThread { render() } }
             warmUp()
@@ -71,7 +71,9 @@ class AdminActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        speech.shutdown()
+        speech.onReady = null
+        // Kept running for calls while announcements are on; otherwise not needed.
+        if (!announce) speech.shutdown()
         super.onDestroy()
     }
 

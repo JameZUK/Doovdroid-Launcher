@@ -39,14 +39,14 @@ class CallService : InCallService() {
 
     override fun onCreate() {
         super.onCreate()
-        announcer = Announcer(this)
+        announcer = Announcer.shared(this)
         Calls.addListener(announceWatch)
         registerReceiver(screenOff, IntentFilter(Intent.ACTION_SCREEN_OFF), RECEIVER_NOT_EXPORTED)
     }
 
     override fun onDestroy() {
         Calls.removeListener(announceWatch)
-        announcer.shutdown()
+        announcer.stop()
         runCatching { unregisterReceiver(screenOff) }
         handler.removeCallbacksAndMessages(null)
         super.onDestroy()

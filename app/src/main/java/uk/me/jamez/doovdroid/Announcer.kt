@@ -25,8 +25,12 @@ import java.util.Locale
  * Uses Google's speech engine (the phone's default one is Chinese), in one of its offline British
  * voices (chosen in the admin menu: `voice=`), at the ring volume: silent when the phone is on
  * silent, vibrate or Do Not Disturb.
+ *
+ * One shared instance ([shared]). While announcements are on, the guard starts the speech engine
+ * when it starts and it stays running: started from cold it takes over 1.5 s, which misses the first
+ * pause.
  */
-class Announcer(private val ctx: Context) {
+class Announcer private constructor(private val ctx: Context) {
 
     private val main = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
@@ -68,6 +72,14 @@ class Announcer(private val ctx: Context) {
     fun sample(text: String) {
         open()
         if (ready) speak(text) else pendingSample = text
+    }
+
+    /** Start the speech engine if announcements are on, so the first call doesn't wait for it. */
+    fun warmUpIfOn() {
+        val cfg = Config.load(ctx)
+        if (!cfg.announce) return
+        useVoice(cfg.voice)
+        warmUp()
     }
 
     /** Start the speech engine now, so [britishVoices] is known by the time it's wanted. */
@@ -127,7 +139,13 @@ class Announcer(private val ctx: Context) {
 
     private fun speak(text: String) {
         Log.i(TAG, "saying it (${text.length} characters)")
-        tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "doovdroid")
+        val result = tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "doovdroid")
+        if (result == TextToSpeech.ERROR) {
+            // The engine was probably closed under us (memory). Start it again for next time.
+            Log.w(TAG, "speech engine gone; restarting it")
+            shutdown()
+            open()
+        }
     }
 
     private fun open() {
@@ -184,6 +202,12 @@ class Announcer(private val ctx: Context) {
     }
 
     companion object {
+        private var instance: Announcer? = null
+
+        /** The one announcer. Main thread only. */
+        fun shared(ctx: Context): Announcer =
+            instance ?: Announcer(ctx.applicationContext).also { instance = it }
+
         private const val TAG = "DoovdroidSpeech"
         private const val GOOGLE_TTS = "com.google.android.tts"
         private val TOKEN = Any()

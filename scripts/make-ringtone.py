@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Make ringtone/british-ring.ogg: an old British telephone bell, "ring-ring ... ring-ring".
+"""Make app/src/main/res/raw/british_ring.ogg: an old British telephone bell, "ring-ring ... ring-ring".
 
 Synthesised from scratch (so it's ours to publish), loosely modelled on a GPO bell telephone:
 two small domed gongs tuned a little apart, struck alternately by a clapper driven by the 25 Hz
 ringing current, in the UK cadence of 0.4 s on, 0.2 s off, 0.4 s on, 2 s off. Each gong is a
 handful of decaying, slightly inharmonic partials; each strike damps what's ringing and adds a new
 excitation, which gives the buzzy "brrring". One cadence is one file; the phone loops it.
+
+It ships inside the app, and setup points the phone's ringtone at it as
+android.resource://uk.me.jamez.doovdroid/raw/british_ring: Android plays ringtones from system_server,
+which isn't allowed to read files on the phone's shared storage.
 
 Needs numpy and ffmpeg (with libvorbis). Run from anywhere:  scripts/make-ringtone.py
 """
@@ -71,7 +75,7 @@ fade = int(0.01 * RATE)
 sound[-fade:] *= np.linspace(1, 0, fade)  # the tail is silent anyway; make the loop point clean
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-out_path = os.path.join(root, "ringtone", "british-ring.ogg")
+out_path = os.path.join(root, "app", "src", "main", "res", "raw", "british_ring.ogg")
 os.makedirs(os.path.dirname(out_path), exist_ok=True)
 with tempfile.TemporaryDirectory() as tmp:
     wav = os.path.join(tmp, "ring.wav")

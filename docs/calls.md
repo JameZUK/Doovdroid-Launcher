@@ -18,8 +18,12 @@ in the same style as the home screen. It's there so that hanging up always works
 
 Setup sets a classic British "ring-ring" telephone bell. It's synthesised by
 [`scripts/make-ringtone.py`](../scripts/make-ringtone.py), modelled on an old GPO bell phone: two
-gongs, a 25 Hz clapper and the UK ring cadence (0.4 s on, 0.2 s off, 0.4 s on, 2 s off). It shows
-in Settings › Sound as *British ring* if anyone wants to pick something else.
+gongs, a 25 Hz clapper and the UK ring cadence (0.4 s on, 0.2 s off, 0.4 s on, 2 s off).
+
+The sound lives inside the launcher, not in the phone's Ringtones folder: Android plays ringtones
+from its core system process, which isn't allowed to read that folder (it silently plays a fallback
+tone instead). The launcher serves it as `content://uk.me.jamez.doovdroid.ringtone/british_ring.ogg`.
+Choosing another ringtone in Settings › Sound still works.
 
 ## Saying who's calling (optional)
 

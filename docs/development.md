@@ -13,6 +13,7 @@ built in code and sized in percentages of the screen width, so the single screen
 | [`HomeActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/HomeActivity.kt) | The home screen: list, dialling, soft-key bar, keys |
 | [`CallActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallActivity.kt) | The [call screen](calls.md) and its keys |
 | [`Announcer.kt`](../app/src/main/java/uk/me/jamez/doovdroid/Announcer.kt) | Saying who's calling, in the pauses of the ring |
+| [`RingtoneProvider.kt`](../app/src/main/java/uk/me/jamez/doovdroid/RingtoneProvider.kt) | Serves the British ring to Android as a ringtone |
 | [`Caller.kt`](../app/src/main/java/uk/me/jamez/doovdroid/Caller.kt) | Who a call is with: name, number, withheld |
 | [`CallService.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallService.kt) | The phone-app service Android binds for each call; the list of calls |
 | [`AdminActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/AdminActivity.kt) | The admin menu |
@@ -34,7 +35,7 @@ built in code and sized in percentages of the screen width, so the single screen
 | `scripts/conf.sh pull\|push` | Edit the [settings file](settings-file.md) |
 | `scripts/adb.sh …` | adb against the phone, wherever it's plugged in |
 | `scripts/lib.sh` | Shared: finds the phone from `scripts/local.env` |
-| `scripts/make-ringtone.py` | Rebuilds `ringtone/british-ring.ogg` (needs numpy and ffmpeg) |
+| `scripts/make-ringtone.py` | Rebuilds the British ring, `app/src/main/res/raw/british_ring.ogg` (needs numpy and ffmpeg) |
 
 ## Build
 

@@ -108,6 +108,7 @@ class HomeActivity : Activity() {
         setContentView(root)
         Ui.hideSystemBars(window)
         rebuildRows()
+        checkRedWhileRinging(intent)
         takeDialIntent(intent)
         render()
     }
@@ -155,12 +156,19 @@ class HomeActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Red while ringing: this phone silences the ringtone and then sends the phone home.
-        if (intent.hasCategory(Intent.CATEGORY_HOME)) Calls.rejectIfRed("sent home")
+        checkRedWhileRinging(intent)
         dial.clear()
         selected = 0
         takeDialIntent(intent)
         render()
+    }
+
+    /**
+     * Red while ringing: this phone silences the ringtone and then sends the phone home, which lands
+     * here (as a new intent, or creating this screen if it had been closed).
+     */
+    private fun checkRedWhileRinging(intent: Intent?) {
+        if (intent?.hasCategory(Intent.CATEGORY_HOME) == true) Calls.rejectIfRed("sent home")
     }
 
     /**

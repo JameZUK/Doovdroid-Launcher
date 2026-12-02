@@ -6,8 +6,6 @@ set -euo pipefail
 cd "$DOOV_ROOT"
 SCRIPT=scripts/phone/setup.sh
 [ "${1:-}" = "--restore" ] && SCRIPT=scripts/phone/restore.sh
-# The ringtone setup.sh installs (see scripts/make-ringtone.py); restore.sh deletes it.
-[ "$SCRIPT" = scripts/phone/setup.sh ] && adb_push ringtone/british-ring.ogg /sdcard/Ringtones/Doovdroid-British-ring.ogg
 TMP=/data/local/tmp/doovdroid-$(basename "$SCRIPT")
 adb_push "$SCRIPT" "$TMP"
 adb_run shell sh "$TMP"

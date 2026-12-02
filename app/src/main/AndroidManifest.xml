@@ -75,6 +75,13 @@
             android:taskAffinity="uk.me.jamez.doovdroid.call"
             android:turnScreenOn="true" />
 
+        <!-- The British ring, as a ringtone Android can play (see RingtoneProvider). Read-only and
+             harmless, so open to everyone: system_server plays ringtones. -->
+        <provider
+            android:name=".RingtoneProvider"
+            android:authorities="uk.me.jamez.doovdroid.ringtone"
+            android:exported="true" />
+
         <!-- Bound by Android for every call while Doovdroid is the default phone app. -->
         <service
             android:name=".CallService"

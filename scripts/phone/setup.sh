@@ -5,7 +5,8 @@ PKG=uk.me.jamez.doovdroid
 GUARD=$PKG/$PKG.GuardService
 LISTENER=$PKG/$PKG.BadgeListener
 T9=com.marshaltec.ime.t9ime/.T9IME
-RING=/sdcard/Ringtones/Doovdroid-British-ring.ogg  # pushed by setup-phone.sh
+RINGTONE=content://$PKG.ringtone/british_ring.ogg  # RingtoneProvider in the launcher
+OLD_RING=/sdcard/Ringtones/Doovdroid-British-ring.ogg
 # Play Store stays ENABLED (the guard hides it): WhatsApp needs it for updates. See docs/troubleshooting.md.
 DISABLE="com.facebook.katana com.google.android.youtube com.android.chrome com.google.android.gm"
 
@@ -40,23 +41,17 @@ am stopservice -n com.android.settings/.display.MyService >/dev/null 2>&1 || tru
 step "keypad backlight on (Settings' button light; it lights in the evening slot, 18:00-06:00)"
 settings put secure button_light_enabled 1
 
-step "ringtone: a classic British ring-ring"
-if [ -f "$RING" ]; then
-  am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$RING" >/dev/null
-  id=""
-  for i in 1 2 3 4 5 6; do
-    id=$(content query --uri content://media/external/audio/media --projection _id:_data | grep "/${RING##*/}\$" | sed 's/.*_id=\([0-9]*\),.*/\1/' | head -1)
-    [ -n "$id" ] && break
-    sleep 1
-  done
-  if [ -n "$id" ]; then
-    settings put system ringtone "content://media/external/audio/media/$id"
-    echo "ringtone is now: $(settings get system ringtone)"
-  else
-    echo "the media scanner hasn't found $RING yet; ringtone left as it was (run setup again)"
-  fi
-else
-  echo "no $RING (setup-phone.sh pushes it); ringtone left as it was"
+step "ringtone: a classic British ring-ring, from inside the launcher (scripts/make-ringtone.py)"
+# Not a file on /sdcard: Android plays ringtones from system_server, which can't read shared storage.
+settings put system ringtone "$RINGTONE"
+now=$(settings get system ringtone)
+echo "ringtone is now: $now"
+[ "$now" = "$RINGTONE" ] || echo "!! Android didn't accept it (see logcat SettingsProvider); ringtone left as it was"
+# An earlier setup copied it to /sdcard/Ringtones instead; tidy that away (after the switch above,
+# so the ringtone never points at a deleted file).
+if [ "$now" = "$RINGTONE" ] && [ -f "$OLD_RING" ]; then
+  rm -f "$OLD_RING"
+  am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$OLD_RING" >/dev/null
 fi
 
 step "switch off apps nobody uses"

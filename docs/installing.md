@@ -52,7 +52,7 @@ It's safe to run again. It prints each step as it goes.
 | Makes the **red (power) key hang up** calls | It would otherwise just turn the screen off |
 | Turns off **Lift to wake** | During calls it also blanks the screen whenever the phone is held upright, and then red can't hang up. Its screen flicker was also bad |
 | Turns on the **keypad backlight** (Settings' *button light*) | It was off. It lights the keys on a key press, from 18:00 to 06:00 (the phone's own default hours) |
-| Sets the **ringtone** to a classic British "ring-ring" bell | The phone's own is a pop-song clip. The file is [`ringtone/british-ring.ogg`](../ringtone/british-ring.ogg), copied to `Ringtones/` on the phone, so it's also in Settings' list as *British ring* |
+| Sets the **ringtone** to a classic British "ring-ring" bell | The phone's own is a pop-song clip. The sound is inside the launcher ([`british_ring.ogg`](../app/src/main/res/raw/british_ring.ogg)), so uninstalling it falls back to Android's default ring |
 | Makes the launcher the **phone app** (default dialler) | For the simple [call screen](calls.md). Android's dialler stays installed, for Recent calls |
 | Switches off **Facebook, YouTube, Chrome and Gmail** | Not wanted, and they post notifications |
 | Makes the launcher the **home screen** | |
@@ -73,7 +73,7 @@ scripts/adb.sh uninstall uk.me.jamez.doovdroid   # and remove the launcher
 
 `--restore` puts the maker's launcher back as the home screen and Android's dialler back as the
 phone app, turns Lift to wake back on and the keypad backlight setting off, puts the maker's
-ringtone back (and deletes the British ring), switches the four apps back on, puts
+ringtone back, switches the four apps back on, puts
 Gboard back as the keyboard, returns the red key to its normal behaviour, and turns off the guard and
 notification access. Other accessibility services are left on. The scripts it runs on the phone are
 [`scripts/phone/setup.sh`](../scripts/phone/setup.sh) and

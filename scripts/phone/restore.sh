@@ -31,13 +31,16 @@ am startservice -n com.android.settings/.display.MyService >/dev/null 2>&1 || tr
 step "keypad backlight setting back off"
 settings put secure button_light_enabled 0
 
-step "ringtone back to the phone's own default, and the British ring deleted"
+step "ringtone back to the phone's own default"
 def=$(getprop ro.config.ringtone)
 id=$(content query --uri content://media/internal/audio/media --projection _id:_data | grep "/$def\$" | sed 's/.*_id=\([0-9]*\),.*/\1/' | head -1)
 [ -n "$id" ] && settings put system ringtone "content://media/internal/audio/media/$id"
 echo "ringtone is now: $(settings get system ringtone)"
-rm -f "$RING"
-am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$RING" >/dev/null
+# Left on /sdcard by an older setup.
+if [ -f "$RING" ]; then
+  rm -f "$RING"
+  am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file://$RING" >/dev/null
+fi
 
 step "keyboard back to Gboard"
 ime set $GBOARD
