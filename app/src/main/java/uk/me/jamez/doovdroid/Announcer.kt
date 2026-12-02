@@ -22,8 +22,9 @@ import java.util.Locale
  * and the British ring is 1 s of ringing then 2 s of quiet, over and over. With another ringtone the
  * words may land on top of the ringing.
  *
- * Uses Google's speech engine (the phone's default one is Chinese), in British English if its voice
- * is installed, at the ring volume: silent when the phone is on silent, vibrate or Do Not Disturb.
+ * Uses Google's speech engine (the phone's default one is Chinese), in one of its offline British
+ * voices (chosen in the admin menu: `voice=`), at the ring volume: silent when the phone is on
+ * silent, vibrate or Do Not Disturb.
  */
 class Announcer(private val ctx: Context) {
 
@@ -34,6 +35,11 @@ class Announcer(private val ctx: Context) {
     private var words: () -> String = { "" }
     private var spoken = 0
     private var startedAt = 0L
+    private var preferredVoice: String? = null
+    @Volatile private var british: List<Voice> = emptyList()
+
+    /** Called once the speech engine is up (the admin menu then knows the voices). */
+    var onReady: (() -> Unit)? = null
 
     /** Start announcing a call that has just started ringing. [words] is asked each time, so a name
      * that arrives a moment late is still used. */
@@ -63,6 +69,30 @@ class Announcer(private val ctx: Context) {
         open()
         if (ready) speak(text) else pendingSample = text
     }
+
+    /** Start the speech engine now, so [britishVoices] is known by the time it's wanted. */
+    fun warmUp() = open()
+
+    /** Use this voice (a name from [britishVoices]); null or unknown means the first one. */
+    fun useVoice(name: String?) {
+        preferredVoice = name?.takeIf { it.isNotBlank() }
+        if (ready) applyVoice()
+    }
+
+    /** The offline British voices, in a fixed order (empty until the engine is ready). */
+    fun britishVoices(): List<Voice> = british
+
+    private fun loadBritishVoices(t: TextToSpeech): List<Voice> {
+        val all = runCatching { t.voices }.getOrNull().orEmpty()
+            .filter { it.locale.language == "en" && it.locale.country == "GB" }
+            .filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features }
+            .sortedBy { it.name }
+        // Google lists each voice as "en-gb-x-gba-local" etc., plus "en-GB-language", an alias.
+        return all.filter { it.name.endsWith("-local") }.ifEmpty { all }
+    }
+
+    /** The voice speaking now, e.g. "en-gb-x-gba-local". */
+    fun currentVoice(): String? = if (ready) tts?.voice?.name else null
 
     private var pendingSample: String? = null
 
@@ -104,9 +134,15 @@ class Announcer(private val ctx: Context) {
         if (tts != null) return
         tts = TextToSpeech(ctx, { status ->
             if (status == TextToSpeech.SUCCESS) {
-                configure()
-                ready = true
-                pendingSample?.let { pendingSample = null; speak(it) }
+                // Asking the engine for its voices takes a second or more: not on the screen's thread.
+                Thread {
+                    configure()
+                    main.post {
+                        ready = true
+                        onReady?.invoke()
+                        pendingSample?.let { pendingSample = null; speak(it) }
+                    }
+                }.start()
             } else {
                 Log.w(TAG, "speech engine didn't start ($status)")
             }
@@ -122,18 +158,20 @@ class Announcer(private val ctx: Context) {
                 .build(),
         )
         t.setSpeechRate(0.9f)
-        // A British voice that works offline if there is one, else British English, else American.
-        val local = runCatching { t.voices }.getOrNull().orEmpty()
-            .filter { !it.isNetworkConnectionRequired && TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features }
-        // Google's offline British voices are en-gb-x-gba-local, -gbb-, -gbc-, ...: take the first.
-        val british = local.filter { it.locale.language == "en" && it.locale.country == "GB" }.sortedBy { it.name }
-        val uk: Voice? = british.firstOrNull { it.name.endsWith("-local") } ?: british.firstOrNull()
-        if (uk != null) {
-            t.voice = uk
+        british = loadBritishVoices(t)
+        applyVoice()
+    }
+
+    /** The chosen British voice, else the first, else any British English, else American. */
+    private fun applyVoice() {
+        val t = tts ?: return
+        val pick: Voice? = british.firstOrNull { it.name == preferredVoice } ?: british.firstOrNull()
+        if (pick != null) {
+            t.voice = pick
         } else if (t.setLanguage(Locale.UK) < TextToSpeech.LANG_AVAILABLE) {
             t.setLanguage(Locale.US)
         }
-        Log.i(TAG, "speech ready: ${t.defaultEngine} / ${t.voice?.name} (${british.size} British voices installed)")
+        Log.i(TAG, "voice: ${t.defaultEngine} / ${t.voice?.name} (${british.size} British voices installed)")
     }
 
     /** Only when the phone is actually going to ring out loud. */

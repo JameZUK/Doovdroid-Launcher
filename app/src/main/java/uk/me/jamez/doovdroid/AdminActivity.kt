@@ -21,6 +21,7 @@ class AdminActivity : Activity() {
     private val entries = listOf(
         Entry({ "Speed dial" }) { startActivity(Intent(this, SpeedDialActivity::class.java)) },
         Entry({ "Announce callers: " + if (announce) "On" else "Off" }) { toggleAnnounce() },
+        Entry({ voiceLabel() }) { nextVoice() },
         Entry({ "Settings" }) { open(Intent(Settings.ACTION_SETTINGS)) },
         Entry({ "Doov launcher" }) { open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(OLD_LAUNCHER)) },
         Entry({ "Play Store" }) { packageManager.getLaunchIntentForPackage("com.android.vending")?.let(::open) ?: toast("Play Store is switched off") },
@@ -28,8 +29,10 @@ class AdminActivity : Activity() {
     )
     private var selected = 0
     private var announce = false
+    private var voice = ""
+    private var sampleName = "Alice"
     private var version: String? = null
-    private var sampler: Announcer? = null
+    private lateinit var speech: Announcer
     private val handler = Handler(Looper.getMainLooper())
     private lateinit var screen: LcdScreen
 
@@ -38,6 +41,14 @@ class AdminActivity : Activity() {
         Admin.unlock(this)
         val cfg = Config.load(this)
         announce = cfg.announce
+        voice = cfg.voice
+        sampleName = cfg.speedDial.firstOrNull()?.name ?: "Alice"
+        // The speech engine takes a moment to start; the Voice row fills in when it has.
+        speech = Announcer(this).apply {
+            useVoice(voice)
+            onReady = { runOnUiThread { render() } }
+            warmUp()
+        }
         screen = LcdScreen(this, Palette.named(cfg.style))
         screen.setTitle("Admin")
         screen.setSoft("Select", "Close")
@@ -60,7 +71,7 @@ class AdminActivity : Activity() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
-        sampler?.shutdown()
+        speech.shutdown()
         super.onDestroy()
     }
 
@@ -81,11 +92,38 @@ class AdminActivity : Activity() {
         }
         announce = on
         render()
-        if (!on) return
-        val cfg = Config.load(this)
-        val name = cfg.speedDial.firstOrNull()?.name ?: "Alice"
-        val speech = sampler ?: Announcer(this).also { sampler = it }
-        speech.sample("$name calling")
+        if (on) saySample()
+    }
+
+    /** "Voice: 2 of 6": which of the phone's British voices announces callers. */
+    private fun voiceLabel(): String {
+        val voices = speech.britishVoices()
+        if (voices.isEmpty()) return "Voice"
+        val at = voices.indexOfFirst { it.name == speech.currentVoice() }.coerceAtLeast(0)
+        return "Voice: ${at + 1} of ${voices.size}"
+    }
+
+    /** OK on the Voice row: the next British voice, saved, and a sample in it. */
+    private fun nextVoice() {
+        val voices = speech.britishVoices()
+        if (voices.isEmpty()) {
+            toast("The voices are still loading. Try again in a moment.")
+            return
+        }
+        val at = voices.indexOfFirst { it.name == speech.currentVoice() }
+        val next = voices[(at + 1) % voices.size].name
+        if (!Config.saveVoice(this, next)) {
+            toast("Couldn't save the setting")
+            return
+        }
+        voice = next
+        speech.useVoice(next)
+        render()
+        saySample()
+    }
+
+    private fun saySample() {
+        speech.sample("$sampleName calling")
         handler.postDelayed({
             speech.voiceName()?.let { screen.setInfo("Doovdroid $version · voice: $it") }
         }, VOICE_INFO_MS)

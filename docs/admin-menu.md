@@ -2,7 +2,7 @@
 
 [← Back to the README](../README.md)
 
-<img src="images/admin-menu.png" width="240" alt="The admin menu: Speed dial, Announce callers: On, Settings, Doov launcher, Play Store, Lock now">
+<img src="images/admin-menu.png" width="240" alt="The admin menu: Speed dial, Announce callers: On, Voice: 2 of 6, Settings, Doov launcher, Play Store, Lock now">
 
 A hidden menu for whoever looks after the phone.
 
@@ -21,6 +21,7 @@ The menu opens as soon as the last digit is typed.
 |------|------|
 | **Speed dial** | Choose who is on the home screen, and in what order. See [Speed dial](speed-dial.md) |
 | **Announce callers** | On or off: say who's calling while it rings. Turning it on says a sample (the first speed-dial name), and the bottom line shows the voice. See [Calls](calls.md#saying-whos-calling-optional) |
+| **Voice** | Which British voice says it: *Voice: 2 of 6*. Each OK moves to the next one and says the sample in it |
 | **Settings** | Android's Settings |
 | **Doov launcher** | The maker's original launcher, without changing the home screen |
 | **Play Store** | For updating WhatsApp (see [Troubleshooting](troubleshooting.md#whatsapp-says-its-out-of-date)) |

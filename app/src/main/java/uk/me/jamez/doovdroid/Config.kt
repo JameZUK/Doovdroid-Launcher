@@ -12,7 +12,13 @@ data class SpeedEntry(val name: String, val number: String?)
  * Written with a template the first time the app runs; edit it with adb (scripts/conf.sh).
  * Re-read every time the home screen comes back, so a change shows after the red key.
  */
-data class Config(val pin: String, val style: String, val speedDial: List<SpeedEntry>, val announce: Boolean = false) {
+data class Config(
+    val pin: String,
+    val style: String,
+    val speedDial: List<SpeedEntry>,
+    val announce: Boolean = false,
+    val voice: String = "",
+) {
     /** What to type on the home screen. No real phone number starts with 0000. */
     val adminCode: String get() = ADMIN_PREFIX + pin
 
@@ -24,6 +30,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
         val DEFAULT = Config(DEFAULT_PIN, "lcd", emptyList())
 
         private const val TAG = "Doovdroid"
+        private const val VOICE_COMMENT = "# Which British voice says it (chosen in the admin menu). Empty: the first."
         private const val ANNOUNCE_COMMENT = "# Say who's calling (\"Alice calling\") while it rings, the first 3 times: on or off."
 
         private val TEMPLATE = """
@@ -39,6 +46,8 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
             |
             |$ANNOUNCE_COMMENT
             |announce=off
+            |$VOICE_COMMENT
+            |voice=
             |
             |# Speed dial, top to bottom, up to $MAX_SPEED_DIAL. The name exactly as it is in Contacts;
             |# its number is looked up. To force a number: speed=Name|07700900123
@@ -60,6 +69,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
             var pin = DEFAULT_PIN
             var style = "lcd"
             var announce = false
+            var voice = ""
             val speed = mutableListOf<SpeedEntry>()
             for (raw in lines) {
                 val line = raw.trim()
@@ -72,6 +82,7 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
                     "pin" -> if (value.length in 4..12 && value.all { it.isDigit() }) pin = value
                     "style" -> style = value.lowercase()
                     "announce" -> announce = value.lowercase() in setOf("on", "yes", "true", "1")
+                    "voice" -> voice = value
                     "speed" -> if (value.isNotEmpty() && speed.size < MAX_SPEED_DIAL) {
                         val bar = value.indexOf('|')
                         speed += if (bar < 0) SpeedEntry(value, null)
@@ -79,24 +90,30 @@ data class Config(val pin: String, val style: String, val speedDial: List<SpeedE
                     }
                 }
             }
-            return Config(pin, style, speed.filter { it.name.isNotEmpty() }, announce)
+            return Config(pin, style, speed.filter { it.name.isNotEmpty() }, announce, voice)
         }
 
         /** Turn caller announcements on or off (the `announce=` line), keeping everything else. */
-        fun saveAnnounce(ctx: Context, on: Boolean): Boolean = rewrite(ctx) { lines ->
-            val value = "announce=" + if (on) "on" else "off"
+        fun saveAnnounce(ctx: Context, on: Boolean): Boolean =
+            saveSetting(ctx, "announce", if (on) "on" else "off", ANNOUNCE_COMMENT)
+
+        /** The voice for announcements (the `voice=` line). */
+        fun saveVoice(ctx: Context, name: String): Boolean = saveSetting(ctx, "voice", name, VOICE_COMMENT)
+
+        /** Replace the `key=` line (or add it at the end, with [comment] above it), keeping everything else. */
+        private fun saveSetting(ctx: Context, key: String, value: String, comment: String): Boolean = rewrite(ctx) { lines ->
             val out = mutableListOf<String>()
             var done = false
             for (line in lines) {
-                if (isKeyLine(line, "announce")) {
-                    if (!done) { out += value; done = true }
+                if (isKeyLine(line, key)) {
+                    if (!done) { out += "$key=$value"; done = true }
                     continue
                 }
                 out += line
             }
             if (!done) {
                 while (out.isNotEmpty() && out.last().isBlank()) out.removeAt(out.lastIndex)
-                out += listOf("", ANNOUNCE_COMMENT, value)
+                out += listOf("", comment, "$key=$value")
             }
             out
         }

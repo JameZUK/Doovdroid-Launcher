@@ -32,8 +32,9 @@ rings.
   number *"Withheld number"*.
 - It speaks at the ring volume, and not at all when the phone is on silent, vibrate or Do Not
   Disturb. It stops as soon as the call is answered or rejected, or red silences the ringing.
-- The voice is Google's offline British English one. The phone's own default speech engine is
-  Chinese, so Doovdroid asks for Google's by name.
+- The voice is one of Google's offline British English voices (this phone has six), chosen with
+  **Voice** in the admin menu. The phone's own default speech engine is Chinese, so Doovdroid asks
+  for Google's by name.
 - Android still plays the ringtone: the voice is only added on top, so if speech ever fails the
   phone still rings. The words are timed to the pauses in the British ring; with another ringtone
   they may overlap the ringing.

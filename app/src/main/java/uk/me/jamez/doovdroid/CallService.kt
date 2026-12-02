@@ -68,6 +68,7 @@ class CallService : InCallService() {
         val cfg = Config.load(this)
         if (!cfg.announce) return
         val country = Caller.country(this)
+        announcer.useVoice(cfg.voice)
         announcer.start(call) { Caller.of(call.details, cfg.speedDial, country).spoken }
     }
 
