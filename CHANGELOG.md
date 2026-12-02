@@ -2,6 +2,13 @@
 
 ## 0.3 — unreleased
 
+- **A simple call screen.** Doovdroid is now also the phone app. Calls show who it is and how long
+  it's been, in large type. Green answers and red rejects while ringing; in a call only red works,
+  and it always hangs up (the screen stays on, so red can't just wake it). Every other key and touch
+  does nothing. See [Calls](docs/calls.md).
+- Emergency numbers call straight away from the home screen.
+- "Dial this number" from other apps opens the home screen with the number typed in.
+
 - **Dragging on the home screen no longer opens anything.** Before, a drag up from the bottom opened
   Android's recent-apps screen and a drag down opened the notifications, until the guard threw them
   back. Touch is now switched off completely on the home screen.

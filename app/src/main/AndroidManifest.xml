@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.READ_SMS" />
+    <!-- Switches the screen back on after red rejects a second call during a call. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Package visibility (targetSdk 34): the apps we launch by package name. -->
     <queries>
@@ -49,7 +51,42 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- "Dial this number" from other apps: the phone app has to take these. -->
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
         </activity>
+
+        <!-- The call screen. Over the lock screen, and it switches the screen on for incoming calls. -->
+        <activity
+            android:name=".CallActivity"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenSize|screenLayout|smallestScreenSize|uiMode|fontScale|density|locale|layoutDirection|mcc|mnc|touchscreen"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:screenOrientation="portrait"
+            android:showWhenLocked="true"
+            android:taskAffinity="uk.me.jamez.doovdroid.call"
+            android:turnScreenOn="true" />
+
+        <!-- Bound by Android for every call while Doovdroid is the default phone app. -->
+        <service
+            android:name=".CallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
 
         <!-- Opened by the admin code typed on the home screen. -->
         <activity

@@ -21,7 +21,7 @@ From the top:
 ## Calling someone
 
 Move the dark bar to their name with **▲ ▼**, then press **OK**, **green** or the **left soft key**
-(the bar says *Call*). The phone's own call screen takes over; **red** hangs up.
+(the bar says *Call*). The [call screen](calls.md) takes over; **red** hangs up.
 
 ## Opening Messages, WhatsApp, Recent calls or Contacts
 
@@ -42,8 +42,9 @@ Just start typing it. The list is replaced by the number in large digits.
 | Clear the number | Hold the **right soft key** |
 | Type **+** | Hold **0** |
 
-Emergency numbers (999, 112) can't be called directly by an app, so they open the phone's dialler
-with the number filled in. Press **green** again there.
+Emergency numbers (999, 112) call straight away, like any other number. (Only if setup has made
+Doovdroid the phone app; otherwise they open Android's dialler with the number filled in, and
+**green** there calls it.)
 
 `*` and `#` can't be dialled from this screen: on this phone they change the volume (see [Keys](keys.md)).
 

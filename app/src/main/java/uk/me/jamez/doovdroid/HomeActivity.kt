@@ -16,6 +16,7 @@ import android.os.SystemClock
 import android.provider.CallLog
 import android.provider.ContactsContract
 import android.provider.Telephony
+import android.telecom.TelecomManager
 import android.telephony.SignalStrength
 import android.telephony.TelephonyCallback
 import android.telephony.TelephonyManager
@@ -107,6 +108,7 @@ class HomeActivity : Activity() {
         setContentView(root)
         Ui.hideSystemBars(window)
         rebuildRows()
+        takeDialIntent(intent)
         render()
     }
 
@@ -130,6 +132,8 @@ class HomeActivity : Activity() {
         Ui.hideSystemBars(window)
         GuardService.blockTouch(this, true)
         refreshCounts()
+        // Never sit on top of a call: its screen is the only place red reliably hangs up.
+        if (!Calls.isEmpty) startActivity(Intent(this, CallActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     override fun onPause() {
@@ -153,7 +157,20 @@ class HomeActivity : Activity() {
         super.onNewIntent(intent)
         dial.clear()
         selected = 0
+        takeDialIntent(intent)
         render()
+    }
+
+    /**
+     * As the phone app, this screen is also where other apps send "dial this number" (a number tapped
+     * in WhatsApp, say). The number is typed in, ready for green; nothing is called by itself.
+     */
+    private fun takeDialIntent(intent: Intent?) {
+        if (intent?.action != Intent.ACTION_DIAL) return
+        val number = intent.data?.takeIf { it.scheme == "tel" }?.schemeSpecificPart.orEmpty()
+            .filter { it.isDigit() || it == '+' }.take(MAX_DIAL)
+        dial.clear()
+        dial.append(number)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -347,14 +364,24 @@ class HomeActivity : Activity() {
     }
 
     /**
-     * Calls straight away. Emergency numbers can't be called this way by an ordinary app, so those
-     * open the dialler with the number filled in, and green there calls it.
+     * Calls straight away. As the phone app this goes through Android's telephony service, which also
+     * lets it call emergency numbers. Otherwise (setup not done) an ordinary app can't call those, so
+     * they open Android's dialler with the number filled in, and green there calls it.
      */
     private fun call(number: String) {
         val uri = Uri.fromParts("tel", number, null)
+        val telecom = getSystemService(TelecomManager::class.java)
+        if (telecom.defaultDialerPackage == packageName) {
+            try {
+                telecom.placeCall(uri, Bundle())
+                return
+            } catch (e: Exception) {
+                Log.w(TAG, "placeCall failed", e)
+            }
+        }
+        val dialler = Intent(Intent.ACTION_DIAL, uri).setPackage(telecom.systemDialerPackage)
         val emergency = runCatching { telephony.isEmergencyNumber(number) }.getOrDefault(number in FALLBACK_EMERGENCY)
-        val action = if (emergency) Intent.ACTION_DIAL else Intent.ACTION_CALL
-        if (!open(Intent(action, uri), Intent(Intent.ACTION_DIAL, uri))) toast("Couldn't call $number")
+        if (!open(if (emergency) dialler else Intent(Intent.ACTION_CALL, uri), dialler)) toast("Couldn't call $number")
     }
 
     private fun launchPackage(pkg: String, name: String) {

@@ -35,6 +35,10 @@ settings put secure incall_power_button_behavior 2
 step "switch off apps nobody uses"
 for p in $DISABLE; do pm disable-user --user 0 $p; done
 
+step "phone app: Doovdroid's simple call screen"
+cmd role add-role-holder android.app.role.DIALER $PKG
+echo "phone app is now: $(cmd role get-role-holders android.app.role.DIALER)"
+
 step "home screen"
 cmd role add-role-holder android.app.role.HOME $PKG
 echo "home is now: $(cmd role get-role-holders android.app.role.HOME)"

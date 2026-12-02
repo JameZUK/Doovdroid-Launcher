@@ -11,6 +11,8 @@ built in code and sized in percentages of the screen width, so the single screen
 | File | What |
 |------|------|
 | [`HomeActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/HomeActivity.kt) | The home screen: list, dialling, soft-key bar, keys |
+| [`CallActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallActivity.kt) | The [call screen](calls.md) and its keys |
+| [`CallService.kt`](../app/src/main/java/uk/me/jamez/doovdroid/CallService.kt) | The phone-app service Android binds for each call; the list of calls |
 | [`AdminActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/AdminActivity.kt) | The admin menu |
 | [`SpeedDialActivity.kt`](../app/src/main/java/uk/me/jamez/doovdroid/SpeedDialActivity.kt) | The speed-dial editor |
 | [`LcdScreen.kt`](../app/src/main/java/uk/me/jamez/doovdroid/LcdScreen.kt) | Shared layout of the admin screens |

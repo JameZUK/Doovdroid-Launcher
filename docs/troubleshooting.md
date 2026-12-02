@@ -45,7 +45,17 @@ again.
 
 ## A call wasn't ended by the red key
 
-Run `scripts/setup-phone.sh` again: it sets the "power key ends call" setting.
+Check the [call screen](calls.md) was showing. If calls show Android's own call screen instead,
+Doovdroid isn't the phone app: run `scripts/setup-phone.sh` again. It also sets the "power key ends
+call" setting.
+
+## Something's wrong with calls
+
+Go back to Android's own phone app straight away, and leave everything else as it is:
+
+```sh
+scripts/adb.sh shell cmd role add-role-holder android.app.role.DIALER com.android.dialer
+```
 
 ## Put everything back as it was
 

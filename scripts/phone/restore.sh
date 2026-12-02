@@ -13,6 +13,10 @@ step "home screen back to the Doov launcher"
 cmd role add-role-holder android.app.role.HOME com.dp.op
 echo "home is now: $(cmd role get-role-holders android.app.role.HOME)"
 
+step "phone app back to Android's dialler"
+cmd role add-role-holder android.app.role.DIALER com.android.dialer
+echo "phone app is now: $(cmd role get-role-holders android.app.role.DIALER)"
+
 step "apps back on"
 for p in $DISABLE; do pm enable --user 0 $p; done
 

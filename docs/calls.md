@@ -1,0 +1,66 @@
+# Calls
+
+[← Back to the README](../README.md)
+
+Doovdroid is also the phone app: every phone call, in or out, gets its own very simple call screen,
+in the same style as the home screen. It's there so that hanging up always works.
+
+## What's on the screen
+
+- **What's happening:** *Incoming call*, *Calling*, *In call*, *Call ended*.
+- **Who:** the contact's name, large, with the number underneath. For someone not in Contacts, the
+  number. *Withheld number* or *Unknown caller* when there's no number.
+- **How long** the call has lasted, once it's answered.
+- **The keys that work**, at the bottom.
+
+## Keys
+
+| When | Key | Does |
+|------|-----|------|
+| Ringing | **Green** | Answers |
+| Ringing | **Red** | Rejects the call |
+| Calling or in a call | **Red** | Hangs up |
+
+**Every other key does nothing on this screen**: OK, the soft keys, the digits, `*`, `#` and the
+volume keys. So does touch, swipes included. Pressing the wrong key can't hang up, put the call on
+hold, open another app or leave the call screen.
+
+That also means **no menu choices** ("press 1 for…") and **no volume changes** during a call.
+
+After a call the screen shows *Call ended* for two seconds, then goes back to what was there before.
+
+## Why it helps
+
+Red is really the power key on this phone. Android only lets it end a call while the screen is on.
+With the screen off, red just wakes the phone up, which feels like "red didn't work". The call
+screen keeps the screen on for the whole call, so red always hangs up.
+
+While a call is ringing, Android's own handling of red only silences the ringtone. The call screen
+turns that into rejecting the call, like a Nokia.
+
+## Calling out
+
+Calls from the [home screen](home-screen.md), from Contacts and from Recent calls all use this call
+screen. Emergency numbers (999, 112) call straight away like any other number.
+
+When another app asks to dial a number (a number tapped in WhatsApp, say), the home screen opens
+with the number typed in. Press **green** to call it.
+
+## Not covered
+
+- **WhatsApp calls** keep WhatsApp's own call screen.
+- **Recent calls** is still Android's own dialler's call log.
+- A second call while already in a call shows as *Incoming call*. **Green** answers it (the first is
+  put on hold) and **red** rejects it, leaving the first call going.
+
+## Turning it off
+
+Setup makes Doovdroid the phone app. To go back to Android's own dialler (and its call screen)
+without undoing anything else:
+
+```sh
+scripts/adb.sh shell cmd role add-role-holder android.app.role.DIALER com.android.dialer
+```
+
+`scripts/setup-phone.sh --restore` does this along with everything else. See
+[Installing](installing.md).

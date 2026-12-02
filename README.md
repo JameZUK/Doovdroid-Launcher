@@ -15,6 +15,8 @@ one screen, worked entirely with the keys, nothing to swipe and nothing to get l
   Contacts. No pages, no scrolling, and touch is switched off.
 - **Keys only.** ▲ ▼ to choose, OK or green to call. Type digits to dial any number.
 - **Shows what's new.** Unread texts, unread WhatsApp messages and missed calls, on their rows.
+- **A simple call screen.** It's also the phone app: during a call only the red key does anything,
+  and it always hangs up.
 - **Hard to get lost.** Settings, the app store and the notification pull-down are kept out of
   reach, and waking the phone always comes back to this screen.
 - **Easy to look after.** A hidden admin menu for the family: choose who is on the screen, open
@@ -25,6 +27,7 @@ one screen, worked entirely with the keys, nothing to swipe and nothing to get l
 | Page | What's in it |
 |------|--------------|
 | [The home screen](docs/home-screen.md) | What's on the screen; calling, dialling and opening things |
+| [Calls](docs/calls.md) | The call screen: answering, rejecting, hanging up |
 | [Keys](docs/keys.md) | What every key does, and this phone's odd ones |
 | [Admin menu](docs/admin-menu.md) | The hidden menu for the family |
 | [Speed dial](docs/speed-dial.md) | Choosing who is on the home screen |
@@ -43,7 +46,7 @@ You need the Android SDK, JDK 17 or newer, and `adb`, with the phone plugged in 
 
 ```sh
 scripts/deploy.sh        # build and install the launcher
-scripts/setup-phone.sh   # make it the home screen and lock the phone down
+scripts/setup-phone.sh   # make it the home screen and phone app, and lock the phone down
 ```
 
 Then open the admin menu on the phone (type `00003210`) and choose **Speed dial** to add people.
